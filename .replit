@@ -37,3 +37,10 @@ author = "agent"
 task = "shell.exec"
 args = "npm run dev"
 waitForPort = 5000
+
+[userenv]
+
+[userenv.shared]
+POSTHOG_HOST = "https://us.i.posthog.com"
+VITE_PUBLIC_POSTHOG_HOST = "https://us.i.posthog.com"
+VITE_PUBLIC_POSTHOG_KEY = "phc_daDs5nkezWRCZLztRgSCskGIz743tBJiFlbcdW3qIXf"
