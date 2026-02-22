@@ -1,7 +1,9 @@
+import "dotenv/config";
 import express, { type Request, Response, NextFunction } from "express";
 import { registerRoutes } from "./routes";
 import { serveStatic } from "./static";
 import { createServer } from "http";
+import { verifyDatabaseConnection } from "./db";
 
 const app = express();
 const httpServer = createServer(app);
@@ -14,6 +16,9 @@ declare module "http" {
 
 app.use(
   express.json({
+    // Allow JSON primitives like `null` (some clients send literal `null` bodies);
+    // `strict: false` prevents body-parser from throwing on those inputs.
+    strict: false,
     verify: (req, _res, buf) => {
       req.rawBody = buf;
     },
@@ -60,19 +65,21 @@ app.use((req, res, next) => {
 });
 
 (async () => {
+  // Verify database connection before starting
+  const dbConnected = await verifyDatabaseConnection();
+  if (!dbConnected) {
+    console.error('Failed to connect to database. Check DIRECT_URL configuration.');
+    process.exit(1);
+  }
+
   await registerRoutes(httpServer, app);
 
-  app.use((err: any, _req: Request, res: Response, next: NextFunction) => {
+  app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
     const status = err.status || err.statusCode || 500;
     const message = err.message || "Internal Server Error";
 
-    console.error("Internal Server Error:", err);
-
-    if (res.headersSent) {
-      return next(err);
-    }
-
-    return res.status(status).json({ message });
+    res.status(status).json({ message });
+    throw err;
   });
 
   // importantly only setup vite in development and after
@@ -90,14 +97,7 @@ app.use((req, res, next) => {
   // this serves both the API and the client.
   // It is the only port that is not firewalled.
   const port = parseInt(process.env.PORT || "5000", 10);
-  httpServer.listen(
-    {
-      port,
-      host: "0.0.0.0",
-      reusePort: true,
-    },
-    () => {
-      log(`serving on port ${port}`);
-    },
-  );
+  httpServer.listen(port, "0.0.0.0", () => {
+    log(`serving on port ${port}`);
+  });
 })();

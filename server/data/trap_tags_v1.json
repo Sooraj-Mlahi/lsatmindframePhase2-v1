@@ -1,0 +1,1246 @@
+{
+  "taxonomy_version": "trap_tags_v0",
+  "tag_rules": [
+    {
+      "tag_id": "out_of_scope",
+      "tag_name": "Out of scope",
+      "definition": "The choice introduces an issue, concept, group, or consideration that the explanation indicates is not part of what the argument/passage is addressing.",
+      "canonical_signals": [
+        "out of scope",
+        "outside the scope",
+        "beyond the scope",
+        "not at issue",
+        "has no bearing on",
+        "irrelevant to the argument",
+        "never discussed",
+        "not mentioned",
+        "contributes nothing",
+        "brings in a new issue"
+      ],
+      "anti_signals": [
+        "addresses the same topic but is just too strong",
+        "addresses the same issue but answers a different task",
+        "minor detail within the same topic",
+        "even if true, still no impact",
+        "directly addresses the conclusion",
+        "central assumption"
+      ],
+      "common_question_types": [
+        "Strengthen",
+        "Weaken",
+        "Assumption",
+        "Resolve/Explain",
+        "RC Detail",
+        "RC Inference"
+      ],
+      "severity_default": 4,
+      "examples": [
+        {
+          "example_quote": "Whether sunscreen has added benefits has no bearing on whether it protects users from skin cancer.",
+          "why_it_matches": "The rationale explicitly says the choice is irrelevant to the contested issue being argued."
+        },
+        {
+          "example_quote": "A new issue like cancer adds nothing to resolving the nicotine and cardiovascular-health discrepancy.",
+          "why_it_matches": "The elimination reason is that the choice discusses something the mystery is not about."
+        }
+      ]
+    },
+    {
+      "tag_id": "wrong_text_location",
+      "tag_name": "Wrong text location or wrong part of passage",
+      "definition": "The choice relies on or summarizes a detail from the wrong sentence/paragraph/portion of the passage, rather than the referenced location or the relevant section for the question.",
+      "canonical_signals": [
+        "wrong part of the passage",
+        "wrong paragraph",
+        "wrong lines",
+        "from the wrong part",
+        "faulty use of a detail",
+        "mislocates the support",
+        "not what the referenced lines say"
+      ],
+      "anti_signals": [
+        "the referenced lines say",
+        "as stated in lines",
+        "the paragraph's purpose is",
+        "this detail comes from the cited section"
+      ],
+      "common_question_types": [
+        "RC Detail",
+        "RC Purpose",
+        "RC Function",
+        "RC Inference"
+      ],
+      "severity_default": 3,
+      "examples": [
+        {
+          "example_quote": "It grabs the employee/supervisor issue from the private-sector paragraph and applies it to the government-employer paragraph.",
+          "why_it_matches": "The rationale is that the choice uses a detail, but from the wrong section of the passage."
+        },
+        {
+          "example_quote": "It treats a later paragraph's dispute of a method as if it were incompatible with the author's initial position, even though the author concedes compatibility.",
+          "why_it_matches": "The rationale turns on misplacing what the paragraph is doing within the passage structure."
+        }
+      ]
+    },
+    {
+      "tag_id": "no_logical_impact",
+      "tag_name": "No logical impact even if true",
+      "definition": "The choice is labeled irrelevant because, even assuming it is true, it would not affect the argument's support, conclusion, or the question's task.",
+      "canonical_signals": [
+        "even if true",
+        "so what",
+        "doesn't matter",
+        "no effect on the logic",
+        "wouldn't help",
+        "we'd be no closer",
+        "irrelevant to assessing",
+        "doesn't address the issue"
+      ],
+      "anti_signals": [
+        "introduces a new topic/actor",
+        "focuses on a minor detail instead of the main point",
+        "undermines the link",
+        "drives a wedge",
+        "directly supports",
+        "rules out the alternative"
+      ],
+      "common_question_types": [
+        "Weaken",
+        "Strengthen",
+        "Evaluate",
+        "Resolve/Explain",
+        "RC Inference"
+      ],
+      "severity_default": 3,
+      "examples": [
+        {
+          "example_quote": "Whether fin deformity signals tainted fish would not help assess whether chemical dumping caused the deformity.",
+          "why_it_matches": "The explanation says either answer would leave us unable to evaluate the alleged causality."
+        },
+        {
+          "example_quote": "Benefits of having an aesthetic sense are irrelevant to whether the cave-dwellers had such a sense at all.",
+          "why_it_matches": "The rationale is that the choice addresses a different consideration that doesn't move the core claim."
+        }
+      ]
+    },
+    {
+      "tag_id": "distortion",
+      "tag_name": "Distortion or misstatement",
+      "definition": "The choice twists, exaggerates, or inaccurately restates what the stimulus/passage says or what the argument is doing.",
+      "canonical_signals": [
+        "distortion",
+        "misstates",
+        "inaccurate",
+        "not what the author says",
+        "twists the point",
+        "concocts a contrast",
+        "blows the point out of proportion",
+        "not supported by the text"
+      ],
+      "anti_signals": [
+        "paraphrases accurately",
+        "echoes the conclusion",
+        "tracks the stimulus",
+        "matches the argument's structure"
+      ],
+      "common_question_types": [
+        "Main Point",
+        "Method",
+        "Inference",
+        "RC Global",
+        "RC Attitude"
+      ],
+      "severity_default": 4,
+      "examples": [
+        {
+          "example_quote": "Severity differences are not the issue; the argument is a yes-or-no question about whether sunscreen blocks radiation.",
+          "why_it_matches": "The choice reframes the dispute into a different dimension the explanation rejects."
+        },
+        {
+          "example_quote": "It invents an extreme contrast between how public and private supervisors should behave, even though the passage does not.",
+          "why_it_matches": "The elimination reason is that the choice manufactures a distinction not present in the text."
+        }
+      ]
+    },
+    {
+      "tag_id": "reverses_logic",
+      "tag_name": "Reverses the relationship (180)",
+      "definition": "The choice flips the direction of the relationship in the stimulus, or states the opposite of what the argument/passage supports.",
+      "canonical_signals": [
+        "180",
+        "reverses the relationship",
+        "gets the relationship backward",
+        "the opposite",
+        "turns it around",
+        "flips the direction",
+        "reverse the conditional",
+        "backward reasoning"
+      ],
+      "anti_signals": [
+        "same direction as the stimulus",
+        "consistent with the author's point",
+        "follows from the premises",
+        "correctly applies the relationship"
+      ],
+      "common_question_types": [
+        "Strengthen",
+        "Weaken",
+        "Method",
+        "Inference",
+        "Parallel"
+      ],
+      "severity_default": 5,
+      "examples": [
+        {
+          "example_quote": "The psychologist accepts that therapy is time-consuming but rejects treating that as evidence it is effective; the wrong choice flips what is being attacked.",
+          "why_it_matches": "The rationale says the choice changes the target from the conclusion to the premises."
+        },
+        {
+          "example_quote": "The author's support is: If fake then normal insect, but the argument concludes: If normal insect then fake.",
+          "why_it_matches": "The explanation explicitly calls out reversed conditional direction."
+        }
+      ]
+    },
+    {
+      "tag_id": "too_strong",
+      "tag_name": "Too strong or unwarranted superlative",
+      "definition": "The choice overcommits relative to what the stimulus supports, often using absolute or superlative language the evidence does not justify.",
+      "canonical_signals": [
+        "too strong",
+        "goes too far",
+        "unwarranted superlative",
+        "blows up a single example",
+        "only",
+        "always",
+        "never",
+        "must (when unwarranted)",
+        "the most",
+        "the best",
+        "all"
+      ],
+      "anti_signals": [
+        "may",
+        "some",
+        "tends to",
+        "can",
+        "often",
+        "it is possible"
+      ],
+      "common_question_types": [
+        "Main Point",
+        "Inference",
+        "Strengthen",
+        "RC Global"
+      ],
+      "severity_default": 4,
+      "examples": [
+        {
+          "example_quote": "It claims only disaster-prone communities should hold advance dialogues, but the passage supports broader preparation.",
+          "why_it_matches": "The elimination is that the choice adds an exclusivity the text does not endorse."
+        },
+        {
+          "example_quote": "A single Mozart example does not justify claiming this is the most frequent relationship between opera music and stage directions.",
+          "why_it_matches": "The rationale treats the choice as an overgeneralization from a narrow instance."
+        }
+      ]
+    },
+    {
+      "tag_id": "too_weak_vague",
+      "tag_name": "Too weak, vague, or overly ambiguous",
+      "definition": "The choice is eliminated for being so hedged, general, or unclear that it fails to do the job the question requires or fails to match a specific claim in the text.",
+      "canonical_signals": [
+        "too weak",
+        "wishy-washy",
+        "too vague",
+        "too general",
+        "cloudy",
+        "ambiguous",
+        "doesn't commit",
+        "doesn't go far enough",
+        "fails to be specific"
+      ],
+      "anti_signals": [
+        "precisely",
+        "directly",
+        "specifically",
+        "in a nutshell",
+        "exactly matches"
+      ],
+      "common_question_types": [
+        "Strengthen",
+        "Assumption",
+        "Method",
+        "RC Main Point"
+      ],
+      "severity_default": 3,
+      "examples": [
+        {
+          "example_quote": "The author advises caution, not that nameless sources make statements usually false; the wrong choice overreads the point into a cloudy general claim.",
+          "why_it_matches": "The elimination is driven by mismatch/insufficiently precise fit to the author's modest stance."
+        },
+        {
+          "example_quote": "A choice that merely says a view is 'questionable' is too noncommittal to justify a required conclusion.",
+          "why_it_matches": "The rationale is that the language lacks the force needed for the task."
+        }
+      ]
+    },
+    {
+      "tag_id": "unsupported_addition",
+      "tag_name": "Adds unsupported information",
+      "definition": "The choice introduces a claim, assumption, motivation, or factual content not grounded in the stimulus/passage, or treats something as established when it is not.",
+      "canonical_signals": [
+        "not supported",
+        "no evidence",
+        "we don't know",
+        "nothing in the passage",
+        "pulled out of thin air",
+        "concocts",
+        "introduces a new claim",
+        "assumes without support",
+        "never said"
+      ],
+      "anti_signals": [
+        "explicitly stated",
+        "as described in",
+        "the passage says",
+        "the stimulus provides"
+      ],
+      "common_question_types": [
+        "Assumption",
+        "Strengthen",
+        "Weaken",
+        "RC Inference"
+      ],
+      "severity_default": 4,
+      "examples": [
+        {
+          "example_quote": "Claiming donors share the concerns of paragraph 1 fails because donors' concerns are never discussed.",
+          "why_it_matches": "The elimination is that the choice attributes a view to actors without textual support."
+        },
+        {
+          "example_quote": "Saying the analyst argues as she does because she stands to gain turns a side reference into a main reason with no foundation.",
+          "why_it_matches": "The rationale is explicitly that the choice invents a causal/motivational premise."
+        }
+      ]
+    },
+    {
+      "tag_id": "wrong_focus_minor_detail",
+      "tag_name": "Wrong focus: minor detail overemphasized",
+      "definition": "The choice fixates on a side point, passing mention, or tangential detail and treats it as central, instead of capturing the main conclusion, claim, or structural task.",
+      "canonical_signals": [
+        "blows up a side reference",
+        "too much prominence",
+        "minor detail",
+        "tangential",
+        "side issue",
+        "focuses on a detail",
+        "not the main point",
+        "leaves out the important part"
+      ],
+      "anti_signals": [
+        "entirely new topic/actor not discussed",
+        "changes the question/task rather than the focus",
+        "captures the gist",
+        "matches the core claim",
+        "tracks the main conclusion",
+        "reflects the overall purpose"
+      ],
+      "common_question_types": [
+        "Main Point",
+        "Method",
+        "RC Global",
+        "RC Organization"
+      ],
+      "severity_default": 3,
+      "examples": [
+        {
+          "example_quote": "It treats 'early obsolescence' as central even though the paragraph never mentions obsolescence at all.",
+          "why_it_matches": "The rationale is that the choice latches onto a tempting but non-existent or peripheral hook."
+        },
+        {
+          "example_quote": "It makes the paragraph about donors' internal 'needs,' but the passage never mentions donors' needs.",
+          "why_it_matches": "The elimination is that the choice zooms in on an angle the text does not develop."
+        }
+      ]
+    },
+    {
+      "tag_id": "answers_different_question",
+      "tag_name": "Answers a different question or sidesteps the issue",
+      "definition": "The choice addresses something related-sounding but not the precise dispute, conclusion, or task demanded by the question stem.",
+      "canonical_signals": [
+        "sidesteps the issue",
+        "different issue",
+        "not the question",
+        "changes the subject",
+        "addresses something else",
+        "fails to address",
+        "deflects attention",
+        "not what is at stake"
+      ],
+      "anti_signals": [
+        "introduces a new topic/actor not discussed",
+        "even if true, still wouldnt matter",
+        "directly addresses the discrepancy",
+        "targets the conclusion",
+        "answers the stem",
+        "resolves the problem"
+      ],
+      "common_question_types": [
+        "Resolve/Explain",
+        "Weaken",
+        "Strengthen",
+        "Assumption",
+        "RC Detail"
+      ],
+      "severity_default": 4,
+      "examples": [
+        {
+          "example_quote": "Whether police always agree is a side issue; the argument is about whether the government's determination of rights is necessarily correct.",
+          "why_it_matches": "The rationale is that the choice targets an adjacent point, not the argument's real issue."
+        },
+        {
+          "example_quote": "It talks about producer safety, but the opponent is exclusively concerned with consumer safety.",
+          "why_it_matches": "The explanation treats the choice as addressing the wrong target variable."
+        }
+      ]
+    },
+    {
+      "tag_id": "irrelevant_comparison",
+      "tag_name": "Irrelevant comparison",
+      "definition": "The choice compares two items on a dimension the argument does not use, or offers a comparison that does not advance the needed inference/justification.",
+      "canonical_signals": [
+        "irrelevant comparison",
+        "comparison doesn't matter",
+        "size doesn't matter",
+        "worth more than",
+        "apples and oranges",
+        "not the relevant basis",
+        "different metric",
+        "wrong dimension"
+      ],
+      "anti_signals": [
+        "the argument turns on comparing",
+        "the relevant difference is",
+        "the comparison is the point",
+        "parallel on the critical feature"
+      ],
+      "common_question_types": [
+        "Strengthen",
+        "Weaken",
+        "Parallel",
+        "Evaluate"
+      ],
+      "severity_default": 3,
+      "examples": [
+        {
+          "example_quote": "Whether insects are worth more than plants is irrelevant; the argument is about spotting fake amber.",
+          "why_it_matches": "The elimination is that the comparison uses a value metric not tied to the conclusion."
+        },
+        {
+          "example_quote": "A straightforward money-preoccupation comparison is appropriate, but the wrong choice attacks a different alleged standard mismatch that is not present.",
+          "why_it_matches": "The explanation rejects the choice's claimed basis for comparison."
+        }
+      ]
+    },
+    {
+      "tag_id": "analogy_inapplicable",
+      "tag_name": "Analogy inapplicable or does not hold",
+      "definition": "The choice is eliminated because the analogy or parallel scenario fails on a key similarity required for the reasoning to transfer.",
+      "canonical_signals": [
+        "analogy doesn't hold",
+        "inapplicable",
+        "fails to parallel",
+        "no real analogy",
+        "not analogous",
+        "doesn't match the structure",
+        "key difference",
+        "missing the relevant similarity"
+      ],
+      "anti_signals": [
+        "parallel in all relevant respects",
+        "matches the scenario and structure",
+        "the analogy is the point",
+        "comparable discipline"
+      ],
+      "common_question_types": [
+        "Weaken (Analogy)",
+        "Strengthen (Analogy)",
+        "Parallel",
+        "Principle"
+      ],
+      "severity_default": 4,
+      "examples": [
+        {
+          "example_quote": "The car-technology analogy doesn't address whether early computer training is pointless, so the original objection survives.",
+          "why_it_matches": "The rationale is that the analogy fails to engage the opponent's precise terms."
+        },
+        {
+          "example_quote": "'Aliens visited but left no trace' still wouldn't parallel explorers leaving other traces, and neither matches 'apes can speak despite no evidence.'",
+          "why_it_matches": "The elimination states the two clauses do not parallel each other or the stimulus structure."
+        }
+      ]
+    },
+    {
+      "tag_id": "confuses_necessity_sufficiency",
+      "tag_name": "Confuses necessity and sufficiency",
+      "definition": "The choice treats a sufficient condition as necessary, or a necessary condition as sufficient, often misusing conditional logic language like 'requires,' 'only if,' or 'must.'",
+      "canonical_signals": [
+        "confuses necessity with sufficiency",
+        "necessary vs sufficient",
+        "treats as required",
+        "only if",
+        "requires",
+        "in the absence of",
+        "must be",
+        "cannot be sustained unless"
+      ],
+      "anti_signals": [
+        "converse/inverse error",
+        "valid contrapositive",
+        "properly distinguishes necessary vs sufficient",
+        "does not rely on conditional logic"
+      ],
+      "common_question_types": [
+        "Flaw",
+        "Inference",
+        "Parallel Flaw",
+        "Sufficient Assumption",
+        "Necessary Assumption"
+      ],
+      "severity_default": 5,
+      "examples": [
+        {
+          "example_quote": "Picking someone from a lineup is treated as necessary for guilt, even though it would only be one possible indicator.",
+          "why_it_matches": "The rationale identifies a sufficient-to-necessary shift as the flaw."
+        },
+        {
+          "example_quote": "It claims comprehensive testing is required before a generalization can be a law, even though the argument allows laws without universal testing.",
+          "why_it_matches": "The elimination is that the choice imposes an unnecessary requirement not established by the stimulus."
+        }
+      ]
+    },
+    {
+      "tag_id": "formal_logic_backward",
+      "tag_name": "Goes backward on formal logic (bad contrapositive/negation)",
+      "definition": "The choice improperly infers the converse or inverse, negates without reversing, or otherwise runs conditional relationships backward beyond what the stimulus permits.",
+      "canonical_signals": [
+        "goes backward",
+        "converse",
+        "inverse",
+        "negates without reversing",
+        "doesn't follow",
+        "cannot infer",
+        "contrapositive",
+        "reverses the conditional",
+        "if A then B, so if B then A"
+      ],
+      "anti_signals": [
+        "explicitly stated biconditional",
+        "proper chaining",
+        "valid contrapositive",
+        "confuses necessary and sufficient"
+      ],
+      "common_question_types": [
+        "Inference",
+        "Must Be True",
+        "Parallel",
+        "Parallel Flaw"
+      ],
+      "severity_default": 5,
+      "examples": [
+        {
+          "example_quote": "From 'employed artists are not interested in fame,' it wrongly infers that all unemployed artists are interested in fame.",
+          "why_it_matches": "The explanation flags an illicit backward inference from a one-way claim."
+        },
+        {
+          "example_quote": "Starting from the necessary term of a conditional and claiming it yields a deduction, even though nothing follows from that starting point.",
+          "why_it_matches": "The rationale is explicitly that the choice begins at the wrong end of the conditional."
+        }
+      ]
+    },
+    {
+      "tag_id": "misreads_quantifier",
+      "tag_name": "Misreads or shifts quantifiers",
+      "definition": "The choice changes the force of quantities or frequency, such as shifting between some/most/all/none or between a single example and a general rule.",
+      "canonical_signals": [
+        "most vs all",
+        "some vs all",
+        "only",
+        "none",
+        "always",
+        "never",
+        "the majority",
+        "frequent",
+        "single example",
+        "universal",
+        "at least one"
+      ],
+      "anti_signals": [
+        "explicitly quantified in the same way",
+        "exactly matches the scope of the quantifier",
+        "the passage states 'all' or 'none'"
+      ],
+      "common_question_types": [
+        "Inference",
+        "Main Point",
+        "Strengthen",
+        "RC Inference"
+      ],
+      "severity_default": 4,
+      "examples": [
+        {
+          "example_quote": "It turns 'typical donors offer aid after disasters' into 'donors offer aid only after disasters' or 'only certain communities should do X.'",
+          "why_it_matches": "The elimination is driven by upgrading a limited claim into an absolute one."
+        },
+        {
+          "example_quote": "It inflates one Mozart counterexample into a claim about what happens most frequently in opera.",
+          "why_it_matches": "The rationale is that a single instance cannot justify a frequency generalization."
+        }
+      ]
+    },
+    {
+      "tag_id": "causation_vs_correlation",
+      "tag_name": "Causation vs correlation (temporal sequence mistake)",
+      "definition": "The choice is eliminated or attacked because it treats correlation or timing as proof of causation, or ignores standard alternative checks (reverse causation, third factors, coincidence).",
+      "canonical_signals": [
+        "cause and effect",
+        "caused",
+        "because",
+        "postdated",
+        "correlated",
+        "third factor",
+        "reverse causation",
+        "coincidental",
+        "not causally related",
+        "alternatives to causation"
+      ],
+      "anti_signals": [
+        "randomized experiment",
+        "controls for confounders",
+        "direct mechanism established",
+        "explicit causal evidence provided"
+      ],
+      "common_question_types": [
+        "Flaw",
+        "Evaluate",
+        "Weaken",
+        "Strengthen"
+      ],
+      "severity_default": 5,
+      "examples": [
+        {
+          "example_quote": "Deformed fins appearing after chemical dumping does not establish that dumping caused the deformity; other causes or coincidence remain possible.",
+          "why_it_matches": "The explanation frames the weakness as mistaking timing for causal proof."
+        },
+        {
+          "example_quote": "Equal cancer rates between sunscreen users and nonusers does not show sunscreen is ineffective if users had higher baseline exposure.",
+          "why_it_matches": "The rationale highlights a confounding-variable possibility that breaks the causal inference."
+        }
+      ]
+    },
+    {
+      "tag_id": "alternative_explanation",
+      "tag_name": "Overlooks alternative explanations or possibilities",
+      "definition": "The choice is eliminated (or the credited choice is supported) on the ground that the argument fails to consider other plausible causes, options, suspects, or interpretations.",
+      "canonical_signals": [
+        "overlooks",
+        "fails to consider",
+        "ignores the possibility",
+        "alternative explanation",
+        "other reasons",
+        "another factor",
+        "unexamined alternatives",
+        "other possibilities",
+        "could have been"
+      ],
+      "anti_signals": [
+        "rules out alternatives",
+        "only two possibilities are stated",
+        "exhaustive list",
+        "alternatives already addressed"
+      ],
+      "common_question_types": [
+        "Weaken",
+        "Flaw",
+        "Strengthen",
+        "Parallel Flaw"
+      ],
+      "severity_default": 4,
+      "examples": [
+        {
+          "example_quote": "Blaming low sales solely on an ad campaign ignores countless other possibilities like recession or a recall.",
+          "why_it_matches": "The elimination rationale is that the argument fails to acknowledge other plausible causes."
+        },
+        {
+          "example_quote": "A card game might not demand much memory, so equal performance doesn't refute the belief that younger people have sharper wits.",
+          "why_it_matches": "The wedge is an unconsidered possibility that reconciles the evidence with the common belief."
+        }
+      ]
+    },
+    {
+      "tag_id": "unrepresentative_sample",
+      "tag_name": "Unrepresentative sample or atypical evidence base",
+      "definition": "The evidence comes from a narrow, special, or atypical subgroup and is treated as if it represents the broader population being concluded about.",
+      "canonical_signals": [
+        "unrepresentative sample",
+        "not representative",
+        "atypical",
+        "special group",
+        "biased sample",
+        "from monasteries",
+        "survey problem",
+        "ordinary people vs this group"
+      ],
+      "anti_signals": [
+        "random sample",
+        "representative sample",
+        "broad cross-section",
+        "population is defined as that subgroup"
+      ],
+      "common_question_types": [
+        "Flaw",
+        "Weaken",
+        "Evaluate"
+      ],
+      "severity_default": 4,
+      "examples": [
+        {
+          "example_quote": "Generalizing about medieval people's lack of concern for money from monastic writers is weak because monks aren't ordinary medieval folk.",
+          "why_it_matches": "The explanation explicitly frames the support as drawn from a non-representative subset."
+        },
+        {
+          "example_quote": "A broad claim about a group is undercut once you realize the evidence comes only from a highly unusual segment of that group.",
+          "why_it_matches": "The elimination focuses on sample bias relative to the conclusion's population."
+        }
+      ]
+    },
+    {
+      "tag_id": "false_dichotomy",
+      "tag_name": "False dichotomy or limited-options reasoning",
+      "definition": "The reasoning assumes there are only two options, and concludes one must be true because the other is rejected, while ignoring additional possibilities.",
+      "canonical_signals": [
+        "only two possibilities",
+        "either/or",
+        "must be",
+        "the only remaining",
+        "ignores other possibilities",
+        "may not be under suspicion",
+        "unmentioned alternative",
+        "limited set"
+      ],
+      "anti_signals": [
+        "explicitly states exactly two options",
+        "exhaustive by definition",
+        "rules out all other alternatives",
+        "closed world is established"
+      ],
+      "common_question_types": [
+        "Flaw",
+        "Parallel Flaw",
+        "Weaken"
+      ],
+      "severity_default": 4,
+      "examples": [
+        {
+          "example_quote": "With two suspects, clearing one does not prove the other is the burglar; the real culprit may be someone else.",
+          "why_it_matches": "The rationale is that the argument's option set is not exhaustive."
+        },
+        {
+          "example_quote": "Eliminating one proposed location does not mean the other must be chosen because a third location could still be selected.",
+          "why_it_matches": "The explanation flags an unconsidered option outside the presented pair."
+        }
+      ]
+    },
+    {
+      "tag_id": "equivocation_term_shift",
+      "tag_name": "Equivocation or term shift",
+      "definition": "The choice exploits a subtle change in wording, definition, or meaning (including near-synonyms) that breaks the needed connection between evidence and conclusion.",
+      "canonical_signals": [
+        "not the same thing as",
+        "difference between",
+        "shifts the meaning",
+        "equivocates",
+        "treats as synonymous",
+        "changes the term",
+        "redefines",
+        "uses a different concept"
+      ],
+      "anti_signals": [
+        "same term used consistently",
+        "definition is provided and applied",
+        "explicit synonymy stated",
+        "no hinge on wording"
+      ],
+      "common_question_types": [
+        "Strengthen",
+        "Assumption",
+        "Flaw",
+        "Must Be True"
+      ],
+      "severity_default": 4,
+      "examples": [
+        {
+          "example_quote": "The gap is between 'mistreat' and 'pain'; the correct support must connect those terms rather than merely restate the evidence.",
+          "why_it_matches": "The elimination rationale focuses on a key mismatch in meaning between premises and conclusion."
+        },
+        {
+          "example_quote": "Obsolescence is not the same as being 'consumed' or 'worn out,' so importing that term misdescribes the passage's idea.",
+          "why_it_matches": "The explanation rejects the choice for swapping in a different concept than the passage uses."
+        }
+      ]
+    },
+    {
+      "tag_id": "normative_jump",
+      "tag_name": "Normative jump (facts to 'should')",
+      "definition": "The choice introduces a recommendation, policy directive, or moral prescription that the argument/passage is not making, or that exceeds what the support warrants.",
+      "canonical_signals": [
+        "offers a recommendation",
+        "one should",
+        "should always",
+        "ought to",
+        "policy",
+        "calls for",
+        "requires action",
+        "value judgment vs recommendation"
+      ],
+      "anti_signals": [
+        "the author recommends",
+        "policy proposal is central",
+        "the question asks for a recommendation",
+        "explicit prescriptive conclusion"
+      ],
+      "common_question_types": [
+        "Main Point",
+        "Method",
+        "RC Main Point",
+        "Strengthen"
+      ],
+      "severity_default": 3,
+      "examples": [
+        {
+          "example_quote": "It urges 'one should always try to' do something, but the argument is a value judgment about governmental accuracy, not advice about behavior.",
+          "why_it_matches": "The elimination is that the choice changes an evaluative claim into a prescriptive directive."
+        },
+        {
+          "example_quote": "It turns a descriptive discussion into a claim that we need to adopt a particular solution now.",
+          "why_it_matches": "The rationale is that the passage explores options without endorsing a mandated course of action."
+        }
+      ]
+    },
+    {
+      "tag_id": "misidentifies_flaw",
+      "tag_name": "Misidentifies the flaw (straw-man flaw label)",
+      "definition": "The choice asserts that the argument commits a specific named flaw (self-contradiction, ad hominem, inconsistency, etc.) that the explanation indicates is not present.",
+      "canonical_signals": [
+        "doesn't prove",
+        "no contradiction",
+        "inconsistent means contradictory",
+        "ad hominem",
+        "straw man",
+        "self-contradiction",
+        "accusation doesn't fit"
+      ],
+      "anti_signals": [
+        "explicitly contradicts itself",
+        "attacks the speaker's character",
+        "inconsistent statements appear",
+        "the flaw is clearly present"
+      ],
+      "common_question_types": [
+        "Flaw",
+        "Method",
+        "Parallel Flaw"
+      ],
+      "severity_default": 3,
+      "examples": [
+        {
+          "example_quote": "Saying the opponent contradicts the proponent is not the same as proving the proponent is self-contradictory.",
+          "why_it_matches": "The elimination rejects an alleged flaw label as overreach beyond what occurred."
+        },
+        {
+          "example_quote": "Calling the argument 'inconsistent' fails because there are no contradictory statements in it.",
+          "why_it_matches": "The rationale explicitly defines inconsistency and denies its presence."
+        }
+      ]
+    },
+    {
+      "tag_id": "opposite_effect",
+      "tag_name": "Opposite effect relative to the task",
+      "definition": "The choice is eliminated because it would strengthen when the task is to weaken, would weaken when the task is to strengthen, or otherwise pulls in the opposite direction from what the stem demands.",
+      "canonical_signals": [
+        "would strengthen",
+        "supports rather than counters",
+        "helps the argument",
+        "undermines rather than justifies",
+        "goes the wrong way",
+        "opposite of what we need",
+        "backs up instead of attacks"
+      ],
+      "anti_signals": [
+        "weakens the argument",
+        "strengthens the argument",
+        "logically counters",
+        "shores up the assumption"
+      ],
+      "common_question_types": [
+        "Weaken",
+        "Strengthen",
+        "Sufficient Assumption",
+        "Necessary Assumption"
+      ],
+      "severity_default": 3,
+      "examples": [
+        {
+          "example_quote": "By raising the bar for the skill needed to win, the choice would make the equal performance less surprising, strengthening rather than revealing a flaw.",
+          "why_it_matches": "The rationale is explicitly that the choice aids the argument instead of damaging it."
+        },
+        {
+          "example_quote": "If 'used for display' counts as aesthetics, then it supports the claim of aesthetic sensibility, so it cannot be the weakener.",
+          "why_it_matches": "The elimination is that the choice moves the conclusion in the wrong direction."
+        }
+      ]
+    },
+    {
+      "tag_id": "circular_reasoning",
+      "tag_name": "Circular reasoning or bare assertion",
+      "definition": "The reasoning effectively restates the conclusion as support, or relies on a 'because I say so' style assertion rather than evidence.",
+      "canonical_signals": [
+        "restates the conclusion",
+        "assumes what it needs to prove",
+        "begs the question",
+        "circular",
+        "because I say so",
+        "bare assertion",
+        "no independent support"
+      ],
+      "anti_signals": [
+        "independent evidence is provided",
+        "new support is introduced",
+        "premises are distinct from conclusion",
+        "data-based support"
+      ],
+      "common_question_types": [
+        "Flaw",
+        "Weaken",
+        "Evaluate"
+      ],
+      "severity_default": 4,
+      "examples": [
+        {
+          "example_quote": "It would be closer if the author just said, 'They were less preoccupied with money because I say so.'",
+          "why_it_matches": "The explanation uses this as a diagnostic for missing argumentation and mere assertion."
+        },
+        {
+          "example_quote": "A choice that simply repeats the conclusion in different words does not supply the needed support.",
+          "why_it_matches": "The rationale is that paraphrase of the conclusion is not additional evidence."
+        }
+      ]
+    }
+  ],
+  "deduplication_map": {
+    "outside_scope": "out_of_scope",
+    "beyond_scope": "out_of_scope",
+    "irrelevant_topic": "out_of_scope",
+    "wrong_paragraph": "wrong_text_location",
+    "wrong_lines": "wrong_text_location",
+    "faulty_use_of_detail": "wrong_text_location",
+    "even_if_true_irrelevant": "no_logical_impact",
+    "so_what": "no_logical_impact",
+    "misstates": "distortion",
+    "inaccurate": "distortion",
+    "twists": "distortion",
+    "180": "reverses_logic",
+    "backwards_relationship": "reverses_logic",
+    "unwarranted_superlative": "too_strong",
+    "goes_too_far": "too_strong",
+    "wishy_washy": "too_weak_vague",
+    "too_general": "too_weak_vague",
+    "pulled_out_of_thin_air": "unsupported_addition",
+    "side_issue": "wrong_focus_minor_detail",
+    "overemphasis": "wrong_focus_minor_detail",
+    "sidesteps": "answers_different_question",
+    "different_issue": "answers_different_question",
+    "apples_and_oranges": "irrelevant_comparison",
+    "size_doesnt_matter": "irrelevant_comparison",
+    "analogy_doesnt_hold": "analogy_inapplicable",
+    "fails_to_parallel": "analogy_inapplicable",
+    "necessity_sufficiency_mixup": "confuses_necessity_sufficiency",
+    "bad_contrapositive": "formal_logic_backward",
+    "converse_error": "formal_logic_backward",
+    "most_to_all": "misreads_quantifier",
+    "some_to_all": "misreads_quantifier",
+    "correlation_not_causation": "causation_vs_correlation",
+    "third_factor": "alternative_explanation",
+    "unexamined_alternative": "alternative_explanation",
+    "unrepresentative_sample": "unrepresentative_sample",
+    "false_dilemma": "false_dichotomy",
+    "either_or_assumption": "false_dichotomy",
+    "term_shift": "equivocation_term_shift",
+    "not_the_same_thing_as": "equivocation_term_shift",
+    "policy_leap": "normative_jump",
+    "should_statement": "normative_jump",
+    "ad_hominem_straw_man": "misidentifies_flaw",
+    "self_contradiction_claim": "misidentifies_flaw",
+    "strengthens_instead_of_weakens": "opposite_effect",
+    "weakens_instead_of_strengthens": "opposite_effect",
+    "begs_the_question": "circular_reasoning",
+    "wrong_focus": "wrong_focus_minor_detail",
+    "unsupported_claim": "unsupported_addition",
+    "unsupported_statement": "unsupported_addition",
+    "unsupported_detail": "unsupported_addition"
+  },
+  "top_level_families": [
+    {
+      "family_id": "scope_relevance",
+      "family_name": "Scope and relevance filters",
+      "tag_ids": [
+        "out_of_scope",
+        "wrong_text_location",
+        "no_logical_impact",
+        "wrong_focus_minor_detail",
+        "answers_different_question"
+      ]
+    },
+    {
+      "family_id": "fidelity_strength",
+      "family_name": "Fidelity to text and strength calibration",
+      "tag_ids": [
+        "distortion",
+        "reverses_logic",
+        "too_strong",
+        "too_weak_vague",
+        "unsupported_addition",
+        "misreads_quantifier",
+        "equivocation_term_shift"
+      ]
+    },
+    {
+      "family_id": "comparisons_transfer",
+      "family_name": "Comparisons, analogies, and transfer errors",
+      "tag_ids": [
+        "irrelevant_comparison",
+        "analogy_inapplicable",
+        "unrepresentative_sample"
+      ]
+    },
+    {
+      "family_id": "logic_structure",
+      "family_name": "Logic structure failures",
+      "tag_ids": [
+        "confuses_necessity_sufficiency",
+        "formal_logic_backward",
+        "false_dichotomy",
+        "circular_reasoning"
+      ]
+    },
+    {
+      "family_id": "causal_diagnostics",
+      "family_name": "Causal diagnostics and alternative hypotheses",
+      "tag_ids": [
+        "causation_vs_correlation",
+        "alternative_explanation"
+      ]
+    },
+    {
+      "family_id": "task_alignment_meta",
+      "family_name": "Task-direction and meta-flaw misfires",
+      "tag_ids": [
+        "normative_jump",
+        "misidentifies_flaw",
+        "opposite_effect"
+      ]
+    }
+  ],
+  "mapping_heuristics": [
+    {
+      "step": 1,
+      "rule_type": "preprocessing",
+      "action": "normalize_text",
+      "description": "Normalize snippet text for deterministic matching.",
+      "normalization": {
+        "unicode_normalization": "NFKC",
+        "quotes_to_ascii": true,
+        "dashes_to_hyphen": true,
+        "lowercase": true,
+        "collapse_whitespace": true,
+        "strip_punctuation": true,
+        "preserve_negations": true
+      },
+      "matching": {
+        "mode": "phrase_then_token",
+        "phrase_match": "case_insensitive_normalized_substring",
+        "tokenization": "whitespace",
+        "min_phrase_len_chars": 4
+      }
+    },
+    {
+      "step": 2,
+      "rule_type": "lexical_match",
+      "action": "assign_tag_if_high_salience",
+      "description": "Immediate assignment only for high-salience triggers; do not immediately assign on low-salience tokens like 'only' or 'must'.",
+      "confidence": 0.95,
+      "high_salience_triggers": [
+        "out of scope",
+        "outside the scope",
+        "even if true",
+        "no bearing on",
+        "goes too far",
+        "too strong",
+        "180",
+        "reverses the relationship",
+        "doesn't follow",
+        "false dichotomy",
+        "either/or",
+        "begs the question",
+        "circular"
+      ],
+      "low_salience_tokens": [
+        "only",
+        "always",
+        "never",
+        "must",
+        "all",
+        "none",
+        "most",
+        "some"
+      ],
+      "low_salience_cooccurrence": {
+        "require_any_of": [
+          "too strong",
+          "goes too far",
+          "unwarranted",
+          "overgeneralizes",
+          "not supported",
+          "no evidence"
+        ],
+        "min_additional_matches": 1
+      }
+    },
+    {
+      "step": 3,
+      "rule_type": "scoring_calculation",
+      "description": "Score each tag by matching canonical_signals (unique matches). Apply anti_signal blocking before scoring. Enforce low_salience_tokens restrictions from Step 2.",
+      "base_score": 0.35,
+      "signal_multiplier": 0.1,
+      "signal_cap": 5,
+      "task_match_bonus": 0.15,
+      "max_confidence": 0.95,
+      "inherit_low_salience_restrictions": true,
+      "anti_signal_policy": {
+        "mode": "block_or_penalize",
+        "block_if_exact_phrase": true,
+        "penalty_if_partial": 0.2
+      },
+      "task_input_contract": {
+        "question_type_optional": true,
+        "if_missing_task_bonus": 0.0
+      }
+    },
+    {
+      "step": 4,
+      "rule_type": "tie_breaker",
+      "description": "Apply precedence only when truncating to cap; otherwise allow co-occurring non-redundant tags.",
+      "apply_only_when_truncating": true,
+      "prefer_specific_over_general": [
+        {
+          "if_both_present": [
+            "wrong_text_location",
+            "out_of_scope"
+          ],
+          "prefer": "wrong_text_location"
+        },
+        {
+          "if_both_present": [
+            "analogy_inapplicable",
+            "irrelevant_comparison"
+          ],
+          "prefer": "analogy_inapplicable"
+        },
+        {
+          "if_both_present": [
+            "misreads_quantifier",
+            "too_strong"
+          ],
+          "prefer": "misreads_quantifier"
+        },
+        {
+          "if_both_present": [
+            "no_logical_impact",
+            "answers_different_question"
+          ],
+          "prefer": "no_logical_impact"
+        }
+      ],
+      "same_family_policy": {
+        "prefer_cross_family": true,
+        "allowed_same_family_pairs": [
+          [
+            "misreads_quantifier",
+            "too_strong"
+          ],
+          [
+            "formal_logic_backward",
+            "confuses_necessity_sufficiency"
+          ]
+        ]
+      }
+    },
+    {
+      "step": 5,
+      "rule_type": "conflict_resolution",
+      "description": "Resolve common confusion pairs using explicit flip/backward markers.",
+      "conflict_pairs": [
+        {
+          "pair": [
+            "distortion",
+            "reverses_logic"
+          ],
+          "prefer_if_markers_present": {
+            "markers": [
+              "opposite",
+              "180",
+              "reversed",
+              "flip",
+              "backward"
+            ],
+            "prefer": "reverses_logic"
+          },
+          "otherwise_prefer": "distortion"
+        },
+        {
+          "pair": [
+            "formal_logic_backward",
+            "confuses_necessity_sufficiency"
+          ],
+          "prefer_if_markers_present": {
+            "markers": [
+              "converse",
+              "inverse",
+              "contrapositive",
+              "does not follow",
+              "if a then b so if b then a"
+            ],
+            "prefer": "formal_logic_backward"
+          },
+          "otherwise_prefer": "confuses_necessity_sufficiency"
+        }
+      ]
+    },
+    {
+      "step": 6,
+      "rule_type": "cap_and_filter",
+      "description": "Apply confidence threshold and cap. Default maximum 2 tags per wrong answer choice.",
+      "confidence_threshold": 0.55,
+      "fallback_action": "manual_review",
+      "max_tags_per_item": 2,
+      "selection_policy": {
+        "sort_by": [
+          "confidence",
+          "match_count"
+        ],
+        "drop_if_family_duplicate_unless_allowed": true
+      }
+    }
+  ],
+  "taxonomy_schema_version": "trap_tags_schema_v2"
+}

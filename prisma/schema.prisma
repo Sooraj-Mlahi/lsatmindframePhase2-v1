@@ -1,0 +1,214 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DIRECT_URL")
+}
+
+model User {
+  id                         String       @id @default(uuid())
+  email                      String       @unique
+  name                       String?
+  createdAt                  DateTime     @default(now())
+  updatedAt                  DateTime     @updatedAt
+  displayName                String?
+  targetExamDate             String?
+  subscriptionTier           String       @default("free")
+  overallReiValue            Float?
+  firstBatchInsightsViewed   Boolean      @default(false) // New: persist first-batch Insights view
+  batches                    Batch[]
+  reviewItems                ReviewItem[]
+  sessions                   Session[]
+}
+
+model Batch {
+  id                String            @id @default(uuid())
+  userId            String
+  status            BatchStatus       @default(OPEN)
+  startedAt         DateTime          @default(now())
+  closedAt          DateTime?
+  reiScore          Int?
+  insightsGenerated Boolean           @default(false)
+  
+  // REI v1.1 fields
+  batchNumber       Int?              // User's batch sequence (1, 2, 3...)
+  sectionType       String?           // "LR" or "RC"
+  eligibleToSubmit  Boolean           @default(false)
+  reiVersion        String?           // "v1.1"
+  reiSettingsSnapshot Json?           // Multipliers, caps used for calculation
+  
+  // Pattern mining outputs (Sprint 2)
+  patternReportOutput Json?
+  insightCardsOutput  Json?
+  
+  user              User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  attempts          SessionQuestion[]
+
+  @@index([userId])
+  @@index([status])
+  @@index([userId, batchNumber])
+}
+
+model Session {
+  id             String            @id @default(uuid())
+  userId         String
+  sessionType    String
+  status         String
+  startedAt      DateTime          @default(now())
+  completedAt    DateTime?
+  totalQuestions Int               @default(0)
+  correctAnswers Int               @default(0)
+  timeSpent      Int               @default(0)
+  isManualEntry  Boolean           @default(false)
+  prepTest       String?
+  sectionNumber  Int?
+  user           User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  questions      SessionQuestion[]
+
+  @@index([userId])
+}
+
+model LRQuestion {
+  id                 String            @id @default(uuid())
+  questionText       String
+  stimulus           String
+  questionType       String
+  prepTest           String
+  section            Int
+  questionNumber     Int
+  answerChoices      Json
+  correctAnswer      String
+  difficulty         String            @default("medium")
+  explanation        String?
+  choiceExplanations Json?
+  percentCorrect     Int?
+  difficultyBars     Int?
+  bestTrapAnswers    String[]
+  answerPopularity   Json?
+  sessions           SessionQuestion[]
+}
+
+model RCPassage {
+  id          String       @id @default(uuid())
+  passageText String
+  passageType String
+  prepTest    String
+  section     Int
+  questions   RCQuestion[]
+}
+
+model RCQuestion {
+  id                 String            @id @default(uuid())
+  passageId          String
+  questionText       String
+  questionNumber     Int
+  answerChoices      Json
+  correctAnswer      String
+  questionType       String
+  explanation        String?
+  choiceExplanations Json?
+  percentCorrect     Int?
+  difficultyBars     Int?
+  bestTrapAnswers    String[]
+  answerPopularity   Json?
+  passage            RCPassage         @relation(fields: [passageId], references: [id], onDelete: Cascade)
+  sessions           SessionQuestion[]
+
+  @@index([passageId])
+}
+
+model SessionQuestion {
+  id                       String      @id @default(uuid())
+  sessionId                String
+  batchId                  String?
+  lrQuestionId             String?
+  rcQuestionId             String?
+  questionType             String
+  prediction               String?
+  selectedAnswer           String?
+  confidence               Int?
+  timeSpent                Int         @default(0)
+  whyWrongAppealed         String?
+  whyRightDidntAppeal      String?
+  actionToTake             String?
+  aiInsight                String?
+  errorTag                 String?
+  isCorrect                Boolean     @default(false)
+  reviewStatus             String      @default("pending")
+  reflectionTags           Json?
+  wrongChoiceTags          Json?
+  systemExplanationExcerpt String?
+  
+  // REI v1.1 metadata snapshots (captured at attempt time)
+  snapshotDifficultyBars   Int?
+  snapshotBestTrapAnswers  String[]    @default([])
+  snapshotQuestionType     String?
+  snapshotPassageId        String?     // RC only
+  snapshotPassageDifficulty Int?       // RC only
+  
+  // REI v1.1 tag acceptance and weighting
+  acceptedTagIds           String[]    @default([])  // Cap 4-5 tags
+  tagWeightsUsed           Json?       // { tagId: weight }
+  
+  batch                    Batch?      @relation(fields: [batchId], references: [id])
+  lrQuestion               LRQuestion? @relation(fields: [lrQuestionId], references: [id])
+  rcQuestion               RCQuestion? @relation(fields: [rcQuestionId], references: [id])
+  session                  Session     @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId])
+  @@index([batchId])
+  @@index([lrQuestionId])
+  @@index([rcQuestionId])
+}
+
+model ReviewItem {
+  id                  String    @id @default(uuid())
+  userId              String
+  questionType        String
+  prepTest            String
+  section             Int
+  questionNumber      Int
+  whyWrongAppealed    String?
+  whyRightDidntAppeal String?
+  actionToTake        String?
+  aiInsight           String?
+  errorTag            String?
+  reviewedAt          DateTime?
+  status              String    @default("active")
+  createdAt           DateTime  @default(now())
+  isManualEntry       Boolean   @default(false)
+  user                User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model AiCallLog {
+  id            String   @id @default(uuid())
+  createdAt     DateTime @default(now())
+  userId        String?
+  endpoint      String   // /analyze-reasoning | /pattern-mine | /revision-feedback
+  model         String
+  attemptId     String?  // Link to SessionQuestion
+  batchId       String?  // Link to Batch
+  inputPayload  Json
+  outputPayload Json
+  latencyMs     Int
+  status        String   // success | failed
+  schemaValid   Boolean  @default(true)
+  retryCount    Int      @default(0)
+  fallbackUsed  Boolean  @default(false)
+  errorType     String?  // timeout | provider_error | schema_invalid | validation_failed
+  httpStatus    Int?
+  
+  @@index([userId])
+  @@index([createdAt])
+  @@index([endpoint])
+  @@index([batchId])
+}
+
+enum BatchStatus {
+  OPEN
+  CLOSED
+}

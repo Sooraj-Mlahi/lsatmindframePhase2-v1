@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Check Current User</title>
+</head>
+
+<body>
+    <h1>Current User Check</h1>
+    <button onclick="checkUser()">Check User ID</button>
+    <pre id="output"></pre>
+
+    <script>
+        async function checkUser() {
+            const output = document.getElementById('output');
+
+            // Check localStorage
+            const userId = localStorage.getItem('userId');
+            output.textContent = `User ID from localStorage: ${userId}\n\n`;
+
+            // Test dashboard API
+            try {
+                const response = await fetch(`/api/dashboard/metrics?userId=${userId}`);
+                const data = await response.json();
+                output.textContent += `Dashboard API Response:\n${JSON.stringify(data, null, 2)}`;
+            } catch (error) {
+                output.textContent += `Error: ${error.message}`;
+            }
+        }
+
+        // Auto-run on load
+        window.onload = checkUser;
+    </script>
+</body>
+
+</html>
