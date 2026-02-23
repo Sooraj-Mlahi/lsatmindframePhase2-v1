@@ -105,44 +105,69 @@ export default function DashboardPage() {
           <div className="hidden">UserID: {metrics?.reiPending ? 'Pending' : 'Active'} - ID_REF: {localStorage.getItem('userId')}</div>
 
           <div className="flex flex-wrap justify-center gap-x-8 gap-y-8 max-w-5xl mx-auto border-t border-white/5 pt-8 w-full">
-            <CircularMetric label="Comprehension" color="#38BDF8" percentage={metrics?.skillMetrics?.comprehension ?? 50} />
-            <CircularMetric label="Strategic Skills" color="#818CF8" percentage={metrics?.skillMetrics?.strategicSkills ?? 50} />
-            <CircularMetric label="Decision Skills" color="#10B981" percentage={metrics?.skillMetrics?.decisionSkills ?? 50} />
-            <CircularMetric label="Reasoning Discipline" color="#F59E0B" percentage={metrics?.skillMetrics?.reasoningDiscipline ?? 50} />
-            <CircularMetric label="Confidence Calibration" color="#EF4444" percentage={metrics?.skillMetrics?.confidenceCalibration ?? 50} />
+            {loading ? (
+              <>
+                {["Comprehension", "Strategic Skills", "Decision Skills", "Reasoning Discipline", "Confidence Calibration"].map((label) => (
+                  <div key={label} className="flex flex-col items-center gap-3" data-testid={`skeleton-metric-${label.toLowerCase().replace(/\s+/g, '-')}`}>
+                    <div className="w-10 h-10 rounded-full bg-border-subtle animate-pulse" />
+                    <span className="font-mono text-[9px] text-text-faint uppercase tracking-widest">{label}</span>
+                  </div>
+                ))}
+              </>
+            ) : (
+              <>
+                <CircularMetric label="Comprehension" color="#38BDF8" percentage={metrics?.skillMetrics?.comprehension ?? 50} />
+                <CircularMetric label="Strategic Skills" color="#818CF8" percentage={metrics?.skillMetrics?.strategicSkills ?? 50} />
+                <CircularMetric label="Decision Skills" color="#10B981" percentage={metrics?.skillMetrics?.decisionSkills ?? 50} />
+                <CircularMetric label="Reasoning Discipline" color="#F59E0B" percentage={metrics?.skillMetrics?.reasoningDiscipline ?? 50} />
+                <CircularMetric label="Confidence Calibration" color="#EF4444" percentage={metrics?.skillMetrics?.confidenceCalibration ?? 50} />
+              </>
+            )}
           </div>
         </div>
       </header>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-12">
-        <div className="bg-surface border border-border-subtle rounded-lg p-6 flex items-center justify-between">
+        <div className="bg-surface border border-border-subtle rounded-lg p-6 flex items-center justify-between" data-testid="card-global-accuracy">
           <div>
             <h3 className="font-mono text-[10px] text-text-faint uppercase tracking-widest mb-1">Global Accuracy</h3>
             <div className="text-2xl text-text-main font-light">
-              {loading ? "—" : `${metrics?.globalAccuracy ?? 0}%`}
+              {loading ? <div className="h-7 w-16 bg-border-subtle rounded animate-pulse" /> : `${metrics?.globalAccuracy ?? 0}%`}
             </div>
           </div>
           <div className="w-16 h-1 bg-border-subtle rounded-full overflow-hidden">
-            <div className="h-full bg-accent-blue" style={{ width: `${metrics?.globalAccuracy ?? 0}%` }}></div>
+            {loading ? (
+              <div className="h-full w-full bg-border-subtle animate-pulse" />
+            ) : (
+              <div className="h-full bg-accent-blue" style={{ width: `${metrics?.globalAccuracy ?? 0}%` }}></div>
+            )}
           </div>
         </div>
-        <div className="bg-surface border border-border-subtle rounded-lg p-6 flex flex-col justify-center gap-3">
+        <div className="bg-surface border border-border-subtle rounded-lg p-6 flex flex-col justify-center gap-3" data-testid="card-section-accuracy">
           <div className="flex items-center gap-4">
             <span className="font-mono text-[10px] text-text-faint w-6">LR</span>
             <div className="flex-1 h-1 bg-border-subtle rounded-full overflow-hidden">
-              <div className="h-full bg-accent-indigo" style={{ width: `${metrics?.lrAccuracy ?? 0}%` }}></div>
+              {loading ? (
+                <div className="h-full w-full bg-border-subtle animate-pulse" />
+              ) : (
+                <div className="h-full bg-accent-indigo" style={{ width: `${metrics?.lrAccuracy ?? 0}%` }}></div>
+              )}
             </div>
             <span className="font-mono text-[10px] text-text-main">
-              {loading ? "—" : `${metrics?.lrAccuracy ?? 0}%`}
+              {loading ? <div className="h-3 w-8 bg-border-subtle rounded animate-pulse" /> : `${metrics?.lrAccuracy ?? 0}%`}
             </span>
           </div>
           <div className="flex items-center gap-4">
             <span className="font-mono text-[10px] text-text-faint w-6">RC</span>
             <div className="flex-1 h-1 bg-border-subtle rounded-full overflow-hidden">
-              <div className="h-full bg-accent-blue" style={{ width: `${metrics?.rcAccuracy ?? 0}%` }}></div>
+              {loading ? (
+                <div className="h-full w-full bg-border-subtle animate-pulse" />
+              ) : (
+                <div className="h-full bg-accent-blue" style={{ width: `${metrics?.rcAccuracy ?? 0}%` }}></div>
+              )}
             </div>
             <span className="font-mono text-[10px] text-text-main">
-              {loading ? "—" : `${metrics?.rcAccuracy ?? 0}%`}
+              {loading ? <div className="h-3 w-8 bg-border-subtle rounded animate-pulse" /> : `${metrics?.rcAccuracy ?? 0}%`}
             </span>
           </div>
         </div>

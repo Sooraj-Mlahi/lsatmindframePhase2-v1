@@ -48,6 +48,67 @@ export default function InsightsPage() {
     }
   }, [loading, error, patterns, trapTags, hasTrackedView]);
 
+  const stripParenthetical = (name: string): string =>
+    name.replace(/\s*\([^)]*\)\s*$/, '').trim();
+
+  const groupPatterns = (raw: ErrorPattern[]): ErrorPattern[] => {
+    const map = new Map<string, ErrorPattern>();
+    for (const p of raw) {
+      const base = stripParenthetical(p.errorTag);
+      const existing = map.get(base);
+      if (!existing) {
+        map.set(base, { ...p, errorTag: base });
+      } else {
+        existing.occurrences += p.occurrences;
+        existing.totalAttempts = (existing.totalAttempts ?? existing.occurrences) + (p.totalAttempts ?? p.occurrences);
+        existing.nonDefaultConfidenceCount = (existing.nonDefaultConfidenceCount ?? 0) + (p.nonDefaultConfidenceCount ?? 0);
+        const severityRank: Record<string, number> = { high: 3, medium: 2, stabilizing: 1 };
+        if ((severityRank[p.severity ?? ''] ?? 0) > (severityRank[existing.severity ?? ''] ?? 0)) {
+          existing.severity = p.severity;
+        }
+        const combinedTypes = new Set([...(existing.questionTypes || []), ...(p.questionTypes || [])]);
+        existing.questionTypes = Array.from(combinedTypes);
+        if (p.aiInsight && p.aiInsight !== existing.aiInsight) {
+          existing.aiInsight = existing.aiInsight
+            ? `${existing.aiInsight} ${p.aiInsight}`
+            : p.aiInsight;
+        }
+        if (!existing.explanation && p.explanation) existing.explanation = p.explanation;
+        if (!existing.prescription && p.prescription) existing.prescription = p.prescription;
+        if (!existing.lsatExploitation && p.lsatExploitation) existing.lsatExploitation = p.lsatExploitation;
+        if (!existing.whyThisHappens && p.whyThisHappens) existing.whyThisHappens = p.whyThisHappens;
+      }
+    }
+    return Array.from(map.values()).sort((a, b) => b.occurrences - a.occurrences);
+  };
+
+  const groupTrapTags = (raw: TrapTag[]): TrapTag[] => {
+    const map = new Map<string, TrapTag>();
+    for (const t of raw) {
+      const base = stripParenthetical(t.tagName);
+      const existing = map.get(base);
+      if (!existing) {
+        map.set(base, { ...t, tagName: base });
+      } else {
+        existing.occurrences += t.occurrences;
+        existing.totalAttempts = (existing.totalAttempts ?? existing.occurrences) + (t.totalAttempts ?? t.occurrences);
+        existing.nonDefaultConfidenceCount = (existing.nonDefaultConfidenceCount ?? 0) + (t.nonDefaultConfidenceCount ?? 0);
+        const severityRank: Record<string, number> = { high: 3, medium: 2, stabilizing: 1 };
+        if ((severityRank[t.severity ?? ''] ?? 0) > (severityRank[existing.severity ?? ''] ?? 0)) {
+          existing.severity = t.severity;
+        }
+        const combinedTypes = new Set([...(existing.questionTypes || []), ...(t.questionTypes || [])]);
+        existing.questionTypes = Array.from(combinedTypes);
+        const combinedSignals = new Set([...(existing.matchedSignals || []), ...(t.matchedSignals || [])]);
+        existing.matchedSignals = Array.from(combinedSignals);
+      }
+    }
+    return Array.from(map.values()).sort((a, b) => b.occurrences - a.occurrences);
+  };
+
+  const groupedPatterns = groupPatterns(patterns);
+  const groupedTrapTags = groupTrapTags(trapTags);
+
   // Prefer server-provided severity (backend is source-of-truth). Fallback to count-based mapping.
   const resolveSeverity = (serverSeverity: string | undefined | null, occurrences?: number) => {
     const sev = (serverSeverity || '').toString().toLowerCase();
@@ -127,7 +188,7 @@ export default function InsightsPage() {
             Active Patterns (Ranked by Frequency)
           </h2>
 
-          {patterns.map((pattern, index) => {
+          {groupedPatterns.map((pattern, index) => {
             const severity = resolveSeverity(pattern.severity, pattern.occurrences);
 
             return (
@@ -226,14 +287,14 @@ export default function InsightsPage() {
             );
           })}
 
-          {trapTags.length > 0 && (
+          {groupedTrapTags.length > 0 && (
             <>
               <h2 className="font-mono text-[11px] text-text-faint uppercase tracking-widest mb-6 border-b border-border-subtle pb-2 mt-12">
                 Trap Patterns (Deterministic Analysis)
               </h2>
 
               <div className="grid gap-4">
-                {trapTags.map((tag, index) => {
+                {groupedTrapTags.map((tag, index) => {
                   const severity = resolveSeverity(tag.severity, tag.occurrences);
 
                   return (

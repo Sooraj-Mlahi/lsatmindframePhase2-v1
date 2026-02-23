@@ -25,6 +25,8 @@ export default function UserProfilePage() {
   const [newPassword, setNewPassword] = useState("");
   const [passwordLoading, setPasswordLoading] = useState(false);
   const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     async function fetchProfile() {
@@ -95,6 +97,20 @@ export default function UserProfilePage() {
       setMessage({ type: "error", text: error.message || "Failed to update password" });
     } finally {
       setPasswordLoading(false);
+    }
+  };
+
+  const handleDeleteAccount = async () => {
+    setDeleting(true);
+    try {
+      await api.delete("/api/profile");
+      await signOut();
+      navigate("/");
+    } catch (error) {
+      console.error("Failed to delete account:", error);
+      setMessage({ type: "error", text: "Failed to delete account. Please try again." });
+      setDeleting(false);
+      setShowDeleteConfirm(false);
     }
   };
 
@@ -283,9 +299,37 @@ export default function UserProfilePage() {
                  <span className="material-symbols-outlined">warning</span> Danger Zone
               </h3>
               <p className="text-xs text-text-secondary mb-4">Once you delete your account, there is no going back. All reasoning history will be lost.</p>
-              <button className="px-4 py-2 rounded bg-accent-red/10 border border-accent-red/30 text-accent-red text-[10px] font-semibold hover:bg-accent-red hover:text-white transition-all uppercase tracking-widest">
+              {!showDeleteConfirm ? (
+                <button 
+                  data-testid="button-delete-account"
+                  onClick={() => setShowDeleteConfirm(true)}
+                  className="px-4 py-2 rounded bg-accent-red/10 border border-accent-red/30 text-accent-red text-[10px] font-semibold hover:bg-accent-red hover:text-white transition-all uppercase tracking-widest"
+                >
                   Delete Account
-              </button>
+                </button>
+              ) : (
+                <div className="space-y-3">
+                  <p className="text-xs text-accent-red font-medium">Are you sure? This action cannot be undone.</p>
+                  <div className="flex gap-3">
+                    <button
+                      data-testid="button-confirm-delete"
+                      onClick={handleDeleteAccount}
+                      disabled={deleting}
+                      className="px-4 py-2 rounded bg-accent-red text-white text-[10px] font-semibold hover:bg-accent-red/80 transition-all uppercase tracking-widest disabled:opacity-50"
+                    >
+                      {deleting ? "Deleting..." : "Yes, Delete My Account"}
+                    </button>
+                    <button
+                      data-testid="button-cancel-delete"
+                      onClick={() => setShowDeleteConfirm(false)}
+                      disabled={deleting}
+                      className="px-4 py-2 rounded bg-surface border border-border-subtle text-text-secondary text-[10px] font-semibold hover:text-text-main transition-all uppercase tracking-widest disabled:opacity-50"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </div>
+              )}
            </div>
 
         </div>

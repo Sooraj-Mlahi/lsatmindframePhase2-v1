@@ -285,6 +285,27 @@ export async function registerRoutes(
     }
   });
 
+  /**
+   * DELETE /api/profile
+   * Delete current user's account and all associated data
+   */
+  app.delete("/api/profile", async (req, res) => {
+    try {
+      if (!req.userId) {
+        return res.status(401).json({ error: "Authentication required" });
+      }
+
+      await prisma.user.delete({
+        where: { id: req.userId },
+      });
+
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Failed to delete account:", error);
+      res.status(500).json({ error: "Failed to delete account" });
+    }
+  });
+
   // ==================== Practice Session APIs ====================
 
   /**

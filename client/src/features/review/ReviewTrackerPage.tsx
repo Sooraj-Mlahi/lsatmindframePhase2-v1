@@ -229,6 +229,12 @@ export default function ReviewTrackerPage() {
   };
 
   const formatTime = (seconds: number) => {
+    if (seconds >= 3600) {
+      const hours = Math.floor(seconds / 3600);
+      const mins = Math.floor((seconds % 3600) / 60);
+      const secs = seconds % 60;
+      return `${hours}:${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+    }
     const mins = Math.floor(seconds / 60);
     const secs = seconds % 60;
     return `${mins}:${secs.toString().padStart(2, '0')}`;
@@ -311,10 +317,33 @@ export default function ReviewTrackerPage() {
       </div>
 
       {loading ? (
-        <div className="flex-grow flex items-center justify-center">
-          <div className="text-center">
-            <div className="w-8 h-8 border-2 border-accent-blue border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-            <p className="text-text-secondary text-sm">Loading...</p>
+        <div className="flex-grow rounded-lg border border-border-subtle bg-surface/30 backdrop-blur-sm shadow-2xl flex flex-col" data-testid="loading-skeleton">
+          <div className="flex flex-col md:flex-row justify-between items-center p-4 gap-4 border-b border-border-subtle bg-surface/50">
+            <div className="w-full md:w-64 h-8 bg-surface-highlight/40 rounded animate-pulse" />
+            <div className="flex items-center gap-3">
+              <div className="w-24 h-7 bg-surface-highlight/40 rounded animate-pulse" />
+              <div className="w-20 h-7 bg-surface-highlight/40 rounded animate-pulse" />
+            </div>
+          </div>
+          <div className="flex-1 p-4 space-y-0">
+            <div className="flex gap-4 px-2 py-3 border-b border-border-subtle/30">
+              <div className="w-16 h-3 bg-surface-highlight/30 rounded animate-pulse" />
+              <div className="w-10 h-3 bg-surface-highlight/30 rounded animate-pulse" />
+              <div className="w-24 h-3 bg-surface-highlight/30 rounded animate-pulse" />
+              <div className="flex-1 h-3 bg-surface-highlight/30 rounded animate-pulse" />
+              <div className="flex-1 h-3 bg-surface-highlight/30 rounded animate-pulse" />
+              <div className="w-20 h-3 bg-surface-highlight/30 rounded animate-pulse" />
+            </div>
+            {Array.from({ length: 8 }).map((_, i) => (
+              <div key={i} className="flex gap-4 px-2 py-4 border-b border-border-subtle/10">
+                <div className="w-16 h-3 bg-surface-highlight/20 rounded animate-pulse" />
+                <div className="w-10 h-3 bg-surface-highlight/20 rounded animate-pulse" />
+                <div className="w-24 h-3 bg-surface-highlight/20 rounded animate-pulse" />
+                <div className="flex-1 h-3 bg-surface-highlight/20 rounded animate-pulse" />
+                <div className="flex-1 h-3 bg-surface-highlight/20 rounded animate-pulse" />
+                <div className="w-20 h-3 bg-surface-highlight/20 rounded animate-pulse" />
+              </div>
+            ))}
           </div>
         </div>
       ) : activeTab === "review" ? (
