@@ -1,0 +1,114 @@
+Demo Review Feedback 8
+A) Ship-Blocking Logic and Determinism
+1) Reflection 2 target-selection logic appears not implemented (core loop logic failure)
+Issue: Reflection 2 sometimes asks “Why didn’t you select [X]?” where X is the same letter the user already selected. We do not think this is just a letter-matching edge case. It strongly suggests the underlying logic for choosing the Reflection 2 target is not implemented according to spec.
+What we believe is happening: The app appears to be pulling a placeholder or miswired “alternate option” without applying the required rule for selecting the Reflection 2 target. As a result, the system sometimes selects a target that can equal the user’s chosen answer, producing a self-contradictory prompt.
+Expected behavior (spec logic):
+If the user’s selected answer is correct, Reflection 2 should target a best trap answer (a different letter from the chosen correct answer).
+
+
+If the user’s selected answer is incorrect, Reflection 2 should target the correct answer (a different letter from the chosen wrong answer).
+
+
+In all cases, Reflection 2 target must never equal selectedAnswer.
+
+
+Action required: Please implement the Reflection 2 target-selection logic per the above rule and confirm that the UI is always referencing the correct target letter for the given attempt state and metadata.
+Notes: This is a ship-blocking issue because it indicates the meta-cognitive loop’s Reflection 2 step is not correctly grounded in correctness + best trap metadata.
+2) Insights regenerate on each page load (determinism break)
+Issue: Insight card body text changes when reloading the Insights page for the same closed batch.
+Expected behavior: Once a batch is submitted and closed, insight cards must be generated once, stored, and rendered deterministically from DB. Refreshing must not change text.
+Suggested fix: Ensure Insights content is written once at batch close and fetched from DB thereafter. No regeneration on page load.
+3) Batch eligibility off by one (LR and RC)
+Issue: In LR, Submit becomes available at Q20 start, implying eligibility triggers after 19 completed attempts. RC eligibility must also strictly respect “3 passages completed” before Submit appears.
+Expected behavior:
+LR: eligible_to_submit becomes true only after attempt 20 is successfully persisted.
+RC: eligible_to_submit becomes true only after all questions across at least 3 passages are completed and persisted.
+Suggested fix: Recheck eligibility computation logic and ensure it uses persisted attempt count, not “current index” or pre-increment state.
+
+B) Session UX and Navigation Integrity
+4) Nav-lock bypass via direct URL entry
+Issue: During an active session, in-app navigation is blocked, but manually entering a new URL can bypass it.
+Expected behavior: If a session is active, route changes should be intercepted and the user should be forced to either Resume Session or End Session.
+Suggested fix: Implement a front end route guard that blocks all route transitions when sessionInProgress is true, including direct URL navigation.
+5) Word counter does not update live in reflection boxes
+Issue: After a validation error, the word counter stays at “0 words” even while the user types, updating only when they press Next.
+Expected behavior: Word count updates immediately as the user types.
+Suggested fix:
+Recalculate on every keystroke (onChange)
+Count words from the current textbox value, not last submitted value
+Trim spaces so whitespace doesn’t count as words
+6) Answer choices visible in DOM before “Reveal Answer Choices”
+Issue: Before the user clicks Reveal, answer choice text is still present in the DOM and can be extracted via inspection tools.
+Expected behavior: Before Reveal, answer choice text must not exist in the DOM.
+Suggested fix: Render placeholders before Reveal and only populate actual choice text after Reveal.
+
+C) Review Tracker, History and Profile UX
+7) Sticky headers missing on Review Tracker and Section History tables
+Issue: Table headers scroll off screen, making columns hard to interpret.
+Expected behavior: Header row must remain visible while scrolling within the table container.
+Suggested fix: Implement sticky header styling on the table header row.
+8) Tracker blank screen without loader
+Issue: Review Tracker sometimes shows a black/blank screen for ~2–3 seconds before content loads, with no spinner or skeleton.
+Expected behavior: Show a loading state (spinner or skeleton) instead of a blank screen.
+Suggested fix: Add a loader/skeleton while data fetch is in flight.
+9) Section History timer format needs hours
+Issue: Duration display shows only minutes and seconds. For longer sessions, time becomes unclear, and minutes can exceed 59.
+Expected behavior: Show HH:MM:SS for time spent on a batch across the system, including manual entries. Minutes should max at 59, seconds max at 59.
+Suggested fix: Convert stored duration to hours/minutes/seconds formatting in UI.
+10) Profile “Member since” shows N/A
+Issue: Profile displays “Member since: N/A”.
+Expected behavior: Display account creation date. If unavailable, hide the field.
+Suggested fix: Ensure user table has createdAt, fetch it, format and display it.
+11) Delete profile not working
+Issue: Delete profile action fails or does nothing.
+Expected behavior: Delete profile should either complete successfully (with confirmation) or show a clear error state.
+Suggested fix: Dev to propose fix based on failure mode. Must include confirmation + safe UX.
+12) Initial hydration flicker on dashboard metrics
+Issue: Metrics briefly show incorrect values then snap to correct ones on load.
+Expected behavior: No incorrect transient metrics should render.
+Suggested fix options:
+Show skeleton until data arrives
+Or do not render metric components until fetch completes
+Or keep previous values while loading rather than defaulting to zero
+13) Duplicate “Shell Game” naming variants
+Issue: Insights show “Shell Game” and “Shell Game (concept substitution)” separately, fragmenting counts and confusing users.
+Expected behavior: One canonical “Shell Game” card with variants listed within it and combined count.
+Suggested fix: UI grouping only: merge under one card, show “Variants seen: concept substitution” and combine counts. No DB changes needed.
+
+D) PostHog Analytics Fixes (from audit)
+14) Missing user_id on all key events
+Issue: user_id is missing from batch, insights and AI events.
+Expected behavior: All key events must include a stable user_id (auth user id), not only a random UUID distinct_id.
+Suggested fix:
+Frontend: identify using the authenticated user id as distinct id
+Backend: capture events using the same distinct id and include user_id property
+15) insights_generated server event is not implemented
+Issue: insights_generated does not exist in PostHog at all.
+Expected behavior: Fire insights_generated from backend after insights are successfully generated and stored.
+Suggested fix: Implement server capture with required properties (see acceptance checklist).
+16) Batch stitching is incomplete (cannot join funnels)
+Issue: insights_viewed missing batchId, batch_number and section_type. Batch events missing section_type.
+Expected behavior: Batch events and insights events must share consistent batch identifiers for funneling.
+Suggested fix: Ensure the frontend has access to batch metadata when rendering insights and includes it in insights_viewed.
+17) batch_number inconsistent, sometimes null
+Issue: Some batch_completed events have batch_number = null.
+Expected behavior: batch_number always present.
+Suggested fix: Resolve from batch record before capture, ensure it is persisted and available at event fire.
+18) AI telemetry not linked to batch or attempt
+Issue: ai_request_sent and ai_request_succeeded have no batchId or attemptId, so AI reliability cannot be tied to user actions.
+Expected behavior: Every AI event must include context id: attemptId or batchId depending on endpoint.
+Suggested fix: Include attemptId for analyze-reasoning calls, batchId/batch_number for pattern-mine calls, and whichever is relevant for revision-feedback.
+19) app_version inconsistency between frontend and backend
+Issue: Backend events show app_version: 0.2.0 while insights_viewed shows app_version: 1.0.0.
+Expected behavior: app_version must be consistent across frontend and backend.
+Suggested fix: Use a single source of truth (build-time injected version) used by both.
+20) Required dashboards not built
+Issue: Only default “My App Dashboard” exists. The three required pilot dashboards are missing.
+Expected behavior: Create:
+Dashboard 1 Pilot Scorecard
+Dashboard 2 Batch Performance
+Dashboard 3 AI Reliability
+Plus the saved view “Pilot export view”.
+All must default filter pilot_cohort = pilot_1.
+Suggested fix: Build dashboards and save filters as specified.
