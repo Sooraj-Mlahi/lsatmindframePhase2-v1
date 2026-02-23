@@ -2,6 +2,7 @@ import { useState, useRef, useEffect, useCallback } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { useVoiceInput } from "@/hooks/useVoiceInput";
+import { useSessionGuard } from "@/hooks/useSessionGuard";
 import { 
   startSession, 
   getNextQuestion, 
@@ -54,6 +55,7 @@ export default function LRPracticeSession() {
   const [showSubmitPopup, setShowSubmitPopup] = useState(false);
   
   const MIN_QUESTIONS_FOR_ANALYSIS = 20;
+  const blocker = useSessionGuard(!!session && !loading);
   
   const step5Ref = useRef<HTMLDivElement>(null);
   
@@ -469,39 +471,46 @@ export default function LRPracticeSession() {
               </p>
             </div>
 
-            <div
-              className={cn(
-                "space-y-3 transition-all duration-500",
-                step < 2 ? "opacity-30 pointer-events-none filter blur-[2px]" : "opacity-100"
-              )}
-            >
-              {normalizeAnswerChoices(question?.answerChoices).map((ans) => (
-                <button
-                  key={ans.id}
-                  onClick={() => handleSelectAnswer(ans.id)}
-                  disabled={step < 2 || submitting || !!answerResult}
-                  className={cn(
-                    "w-full text-left p-4 rounded border text-sm transition-all flex gap-4 group",
-                    selectedAnswer === ans.id
-                      ? "border-accent-blue bg-surface-highlight ring-1 ring-accent-blue"
-                      : "border-border-subtle bg-surface-highlight/20 text-text-secondary hover:border-accent-blue hover:text-text-main hover:bg-surface-highlight"
-                  )}
-                >
-                  <span
+            <div className="space-y-3">
+              {step < 2 ? (
+                ['A', 'B', 'C', 'D', 'E'].map((letter) => (
+                  <div
+                    key={letter}
+                    className="w-full p-4 rounded border border-border-subtle bg-surface-highlight/10 flex gap-4 opacity-30"
+                  >
+                    <span className="font-mono font-bold text-text-faint">({letter})</span>
+                    <span className="text-text-faint text-sm">—</span>
+                  </div>
+                ))
+              ) : (
+                normalizeAnswerChoices(question?.answerChoices).map((ans) => (
+                  <button
+                    key={ans.id}
+                    onClick={() => handleSelectAnswer(ans.id)}
+                    disabled={submitting || !!answerResult}
                     className={cn(
-                      "font-mono font-bold",
-                      selectedAnswer === ans.id 
-                        ? "text-accent-blue" 
-                        : "text-text-faint group-hover:text-accent-blue"
+                      "w-full text-left p-4 rounded border text-sm transition-all flex gap-4 group",
+                      selectedAnswer === ans.id
+                        ? "border-accent-blue bg-surface-highlight ring-1 ring-accent-blue"
+                        : "border-border-subtle bg-surface-highlight/20 text-text-secondary hover:border-accent-blue hover:text-text-main hover:bg-surface-highlight"
                     )}
                   >
-                    ({ans.id})
-                  </span>
-                  <span className={cn("font-light", selectedAnswer === ans.id ? "text-text-main" : "")}>
-                    {ans.text}
-                  </span>
-                </button>
-              ))}
+                    <span
+                      className={cn(
+                        "font-mono font-bold",
+                        selectedAnswer === ans.id 
+                          ? "text-accent-blue" 
+                          : "text-text-faint group-hover:text-accent-blue"
+                      )}
+                    >
+                      ({ans.id})
+                    </span>
+                    <span className={cn("font-light", selectedAnswer === ans.id ? "text-text-main" : "")}>
+                      {ans.text}
+                    </span>
+                  </button>
+                ))
+              )}
             </div>
           </section>
 
@@ -612,7 +621,7 @@ export default function LRPracticeSession() {
                     value={reflection1}
                     onChange={(e) => setReflection1(e.target.value)}
                     placeholder="Avoid explaining why this answer choice might be imperfect or potentially wrong. Focus instead on why you believed this was the strongest choice compared to the others."
-                    className="w-full bg-background border border-border-subtle rounded p-3 pr-10 text-sm text-text-main h-28 resize-none focus:border-accent-indigo outline-none font-light mb-4 leading-relaxed placeholder:text-text-secondary placeholder:opacity-100"
+                    className="w-full bg-background border border-border-subtle rounded p-3 pr-10 text-sm text-text-main h-28 resize-none focus:border-accent-indigo outline-none font-light mb-1 leading-relaxed placeholder:text-text-secondary placeholder:opacity-100"
                     disabled={step > 4}
                     data-testid="input-reflection-1"
                   />
@@ -633,6 +642,9 @@ export default function LRPracticeSession() {
                     </button>
                   )}
                 </div>
+                <p className={cn("text-[10px] font-mono mb-3", countWords(reflection1) >= MIN_WORDS ? "text-text-faint" : "text-accent-red")} data-testid="text-word-count-reflection1">
+                  {countWords(reflection1)} / {MIN_WORDS} words
+                </p>
                 {validationError && step === 4 && (
                   <p className="text-xs text-accent-red mb-2">{validationError}</p>
                 )}
@@ -680,6 +692,9 @@ export default function LRPracticeSession() {
                     </button>
                   )}
                 </div>
+                <p className={cn("text-[10px] font-mono mb-3", countWords(reflection2) >= MIN_WORDS ? "text-text-faint" : "text-accent-red")} data-testid="text-word-count-reflection2">
+                  {countWords(reflection2)} / {MIN_WORDS} words
+                </p>
                 {validationError && step === 5 && (
                   <p className="text-xs text-accent-red mb-2">{validationError}</p>
                 )}
@@ -727,6 +742,33 @@ export default function LRPracticeSession() {
       )}
 
       {/* Submit Session Popup */}
+      {blocker.state === "blocked" && (
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50">
+          <div className="bg-surface border border-border-subtle rounded-lg p-6 w-full max-w-md mx-4">
+            <h3 className="text-lg font-medium text-text-main mb-3">Leave Session?</h3>
+            <p className="text-sm text-text-secondary mb-6 leading-relaxed">
+              You have an active practice session. Leaving now will lose your current progress on this question.
+            </p>
+            <div className="flex gap-3">
+              <button
+                onClick={() => blocker.proceed?.()}
+                className="flex-1 py-2.5 border border-accent-red text-accent-red text-sm font-medium rounded hover:bg-accent-red/10 transition-colors"
+                data-testid="button-confirm-leave"
+              >
+                Leave
+              </button>
+              <button
+                onClick={() => blocker.reset?.()}
+                className="flex-1 py-2.5 bg-accent-blue text-background text-sm font-medium rounded hover:bg-accent-blue/90 transition-colors"
+                data-testid="button-cancel-leave"
+              >
+                Stay
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {showSubmitPopup && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50" onClick={() => setShowSubmitPopup(false)}>
           <div className="bg-surface border border-border-subtle rounded-lg p-6 w-full max-w-md mx-4" onClick={e => e.stopPropagation()}>
