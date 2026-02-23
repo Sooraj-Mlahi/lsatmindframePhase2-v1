@@ -2,6 +2,7 @@
 import { prisma } from '../db';
 import { calculateREI } from './rei-engine';
 import { generatePatternInsight, setAiLogContext, clearAiLogContext } from '../ai-service';
+import { captureEvent } from './posthog-service';
 import { type TrapTagResult } from '../trap-tag-service';
 
 interface PatternReport {
@@ -49,6 +50,14 @@ export async function generatePatternReport(batchId: string): Promise<PatternRep
             insightCardsOutput: insights,
             insightsGenerated: true,
         }
+    });
+
+    captureEvent('insights_generated', batch.userId, {
+        user_id: batch.userId,
+        batchId,
+        pattern_count: sortedTags.length,
+        rei_score: reiScore,
+        timestamp: new Date().toISOString(),
     });
 
     return {
@@ -153,7 +162,7 @@ export async function generateAndCacheInsights(userId: string, batchId: string):
 
     let patternsWithInsights = patterns.map(p => ({ ...p } as any));
     try {
-        setAiLogContext(userId, 'pattern-mine');
+        setAiLogContext(userId, 'pattern-mine', { batchId });
         patternsWithInsights = await Promise.all(patterns.map(async (p) => {
             const sampleQuestions = await prisma.sessionQuestion.findMany({
                 where: {
@@ -220,6 +229,14 @@ export async function generateAndCacheInsights(userId: string, batchId: string):
             insightCardsOutput: payload as any,
             insightsGenerated: true,
         },
+    });
+
+    captureEvent('insights_generated', userId, {
+        user_id: userId,
+        batchId,
+        pattern_count: patternsWithInsights.length,
+        trap_tag_count: trapTags.length,
+        timestamp: new Date().toISOString(),
     });
 
     return payload;

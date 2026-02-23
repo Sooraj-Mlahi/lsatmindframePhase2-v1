@@ -419,9 +419,16 @@ export interface TrapTag {
   matchedSignals: string[];
 }
 
+export interface BatchContext {
+  batchId: string;
+  batch_number: number;
+  section_type: string | null;
+}
+
 export interface PatternsResponse {
   patterns: ErrorPattern[];
   trapTags: TrapTag[];
+  batchContext?: BatchContext | null;
 }
 
 export const getErrorPatterns = async (): Promise<PatternsResponse> => {

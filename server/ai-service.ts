@@ -9,14 +9,18 @@ const DASHSCOPE_ENDPOINT = 'https://dashscope-intl.aliyuncs.com/api/v1/services/
 interface AiLogContext {
   userId: string;
   endpoint: string;
+  batchId?: string;
+  attemptId?: string;
 }
 
 let currentLogContext: AiLogContext | null = null;
 
-export function setAiLogContext(userId: string | null | undefined, endpoint: string) {
+export function setAiLogContext(userId: string | null | undefined, endpoint: string, opts?: { batchId?: string; attemptId?: string }) {
   currentLogContext = {
     userId: userId || 'anonymous',
-    endpoint
+    endpoint,
+    batchId: opts?.batchId,
+    attemptId: opts?.attemptId,
   };
 }
 
@@ -635,6 +639,8 @@ async function callDashScope(
       endpoint: normalizedEndpoint,
       retry_count: attempts - 1,
       schema_valid: true,
+      batchId: context?.batchId || undefined,
+      attemptId: context?.attemptId || undefined,
       timestamp: new Date().toISOString(),
     });
 
@@ -667,6 +673,8 @@ async function callDashScope(
         latencyMs,
         schema_valid: true,
         retry_count: attempts - 1,
+        batchId: context?.batchId || undefined,
+        attemptId: context?.attemptId || undefined,
         timestamp: new Date().toISOString(),
       });
 
@@ -705,6 +713,8 @@ async function callDashScope(
         latencyMs,
         schema_valid: false,
         retry_count: attempts - 1,
+        batchId: context?.batchId || undefined,
+        attemptId: context?.attemptId || undefined,
         timestamp: new Date().toISOString(),
       });
 
@@ -733,6 +743,8 @@ async function callDashScope(
           endpoint: normalizedEndpoint,
           attempt: attempts,
           reason: error?.message || 'transient',
+          batchId: context?.batchId || undefined,
+          attemptId: context?.attemptId || undefined,
           timestamp: new Date().toISOString(),
         });
         // small backoff

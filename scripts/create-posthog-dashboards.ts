@@ -67,7 +67,8 @@ async function tryCreate() {
   }
 }
 
-if (require.main === module) {
+const isMain = import.meta.url === `file://${process.argv[1]}` || process.argv[1]?.endsWith('create-posthog-dashboards.ts');
+if (isMain) {
   tryCreate().then(() => process.exit(0)).catch((e) => { console.error(e); process.exit(1); });
 }
 

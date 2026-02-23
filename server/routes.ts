@@ -161,8 +161,10 @@ async function getOrCreateOpenBatch(userId: string, sectionType: 'LR' | 'RC'): P
 
     // PostHog: Track batch started (include batch_number)
     captureEvent('batch_started', userId, {
+      user_id: userId,
       batchId: batch.id,
       batch_number: batch.batchNumber,
+      section_type: sectionType,
       timestamp: new Date().toISOString(),
     });
   }
@@ -743,14 +745,19 @@ export async function registerRoutes(
           const reiScore = await calculateREI(batchId);
           console.log(`[Session Complete] REI calculated: ${reiScore}`);
 
-          // Read batchNumber for telemetry
-          const batchRec = await prisma.batch.findUnique({ where: { id: batchId }, select: { batchNumber: true } });
-          const batchNumber = batchRec?.batchNumber || null;
+          // Read batchNumber and sectionType for telemetry
+          const batchRec = await prisma.batch.findUnique({ where: { id: batchId }, select: { batchNumber: true, sectionType: true } });
+          const batchNumber = batchRec?.batchNumber ?? null;
+          if (batchNumber === null) {
+            console.warn(`[PostHog] batch_completed: batchNumber is null for batch ${batchId}`);
+          }
 
-          // PostHog: Track batch completion (include batch_number)
+          // PostHog: Track batch completion
           captureEvent('batch_completed', session.userId, {
+            user_id: session.userId,
             batchId,
             batch_number: batchNumber,
+            section_type: batchRec?.sectionType || session.sessionType,
             reiScore,
             timestamp: new Date().toISOString(),
           });
@@ -841,7 +848,7 @@ export async function registerRoutes(
               let errorTag = sq.errorTag || "";
 
               if (needsAiAnalysis) {
-                setAiLogContext(session.userId, 'sessionComplete');
+                setAiLogContext(session.userId, 'sessionComplete', { batchId: firstQuestion?.batchId || undefined, attemptId: sq.id });
                 try {
                   [aiInsight, errorTag] = await Promise.all([
                     generateInlineInsight({
@@ -994,7 +1001,7 @@ export async function registerRoutes(
 
         try {
           if (needsAiAnalysis) {
-            setAiLogContext(session.userId, 'analyzeSession');
+            setAiLogContext(session.userId, 'analyzeSession', { attemptId: sq.id });
             try {
               [aiInsight, errorTag] = await Promise.all([
                 generateInlineInsight({
@@ -1262,7 +1269,7 @@ export async function registerRoutes(
       if (whyWrongAppealed) {
         try {
           // Set logging context for AI calls
-          setAiLogContext(req.userId, 'manualReviewItem');
+          setAiLogContext(req.userId, 'manualReviewItem', {});
 
           [aiInsight, errorTag] = await Promise.all([
             generateInlineInsight({
@@ -1687,8 +1694,14 @@ export async function registerRoutes(
       const latestClosedBatch = await prisma.batch.findFirst({
         where: { userId, status: 'CLOSED' },
         orderBy: { closedAt: 'desc' },
-        select: { id: true, insightCardsOutput: true, insightsGenerated: true, batchNumber: true },
+        select: { id: true, insightCardsOutput: true, insightsGenerated: true, batchNumber: true, sectionType: true },
       });
+
+      const batchContext = latestClosedBatch ? {
+        batchId: latestClosedBatch.id,
+        batch_number: latestClosedBatch.batchNumber,
+        section_type: latestClosedBatch.sectionType || null,
+      } : null;
 
       if (latestClosedBatch?.insightsGenerated && latestClosedBatch.insightCardsOutput &&
           typeof latestClosedBatch.insightCardsOutput === 'object' &&
@@ -1711,7 +1724,7 @@ export async function registerRoutes(
         } catch (err) {
           console.warn('First-batch insights check failed:', err);
         }
-        return res.json(latestClosedBatch.insightCardsOutput);
+        return res.json({ ...(latestClosedBatch.insightCardsOutput as any), batchContext });
       }
 
       // Get incorrect questions with error tags or trap tags
@@ -1832,7 +1845,7 @@ export async function registerRoutes(
       // Generate AI insights for each pattern on-the-fly
       // Set AI logging context for pattern-mine so events get a proper endpoint
       try {
-        setAiLogContext(req.userId, 'pattern-mine');
+        setAiLogContext(req.userId, 'pattern-mine', { batchId: latestClosedBatch?.id });
         const patternsWithInsights = await Promise.all(patterns.map(async (p) => {
           // Get sample reflections for this pattern
           const sampleQuestions = await prisma.sessionQuestion.findMany({
@@ -1937,7 +1950,7 @@ export async function registerRoutes(
       }
 
       const finalPatterns = (typeof _patternsWithInsights !== 'undefined') ? _patternsWithInsights : patterns;
-      const responsePayload = { patterns: finalPatterns, trapTags };
+      const responsePayload = { patterns: finalPatterns, trapTags, batchContext };
 
       if (latestClosedBatch && !latestClosedBatch.insightsGenerated) {
         prisma.batch.update({
@@ -2045,7 +2058,7 @@ export async function registerRoutes(
           let errorTag = sq.errorTag || "";
 
           if (needsAiAnalysis) {
-            setAiLogContext(req.userId, 'backfillAnalysis');
+            setAiLogContext(req.userId, 'backfillAnalysis', { attemptId: sq.id });
             try {
               [aiInsight, errorTag] = await Promise.all([
                 generateInlineInsight({

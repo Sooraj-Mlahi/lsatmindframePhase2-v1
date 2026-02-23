@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-import { getErrorPatterns, type ErrorPattern, type TrapTag } from "@/lib/api";
+import { getErrorPatterns, type ErrorPattern, type TrapTag, type BatchContext } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { posthog } from "@/lib/posthog";
 
@@ -10,6 +10,7 @@ export default function InsightsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [hasTrackedView, setHasTrackedView] = useState(false);
+  const [batchContext, setBatchContext] = useState<BatchContext | null>(null);
 
   useEffect(() => {
     const fetchPatterns = async () => {
@@ -18,6 +19,7 @@ export default function InsightsPage() {
         const data = await getErrorPatterns();
         setPatterns(data.patterns || []);
         setTrapTags(data.trapTags || []);
+        setBatchContext(data.batchContext || null);
       } catch (err) {
         console.error("Failed to fetch patterns:", err);
         setError("Failed to load your patterns. Please try again.");
@@ -29,24 +31,21 @@ export default function InsightsPage() {
     fetchPatterns();
   }, []);
 
-  // Track insights_viewed event
   useEffect(() => {
     if (!loading && !error && patterns.length > 0 && !hasTrackedView) {
-      // First-batch 'first_batch_insights_viewed' is emitted server-side so
-      // the client should only capture general view event here.
-
-      // Always track insights_viewed (include global telemetry props)
       posthog.capture('insights_viewed', {
         pattern_count: patterns.length,
         trap_tag_count: trapTags.length,
+        batchId: batchContext?.batchId || undefined,
+        batch_number: batchContext?.batch_number || undefined,
+        section_type: batchContext?.section_type || undefined,
         pilot_cohort: 'pilot_1',
-        app_version: import.meta.env.VITE_APP_VERSION || '1.0.0',
         env: import.meta.env.MODE === 'production' ? 'prod' : (import.meta.env.MODE === 'staging' ? 'staging' : 'dev'),
       });
 
       setHasTrackedView(true);
     }
-  }, [loading, error, patterns, trapTags, hasTrackedView]);
+  }, [loading, error, patterns, trapTags, hasTrackedView, batchContext]);
 
   const stripParenthetical = (name: string): string =>
     name.replace(/\s*\([^)]*\)\s*$/, '').trim();

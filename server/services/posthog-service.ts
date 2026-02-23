@@ -1,13 +1,18 @@
 
 import { PostHog } from 'posthog-node';
+import { readFileSync } from 'fs';
+import { resolve } from 'path';
 
 const client = new PostHog(
     process.env.POSTHOG_API_KEY || 'phc_TEST_KEY_NOOP',
     { host: process.env.POSTHOG_HOST || 'https://app.posthog.com' }
 );
 
-// Global properties attached to every event
-const APP_VERSION = '0.2.0';
+let APP_VERSION = '1.0.0';
+try {
+    const pkg = JSON.parse(readFileSync(resolve(process.cwd(), 'package.json'), 'utf-8'));
+    APP_VERSION = pkg.version || '1.0.0';
+} catch {}
 const PILOT_COHORT = 'pilot_1';
 
 // In-memory dry-run buffer (dev only) so tests can assert emitted events
@@ -62,6 +67,10 @@ export function captureEvent(eventName: string, distinctId: string, properties: 
     } catch (error) {
         console.error('[PostHog] Error capturing event:', error);
     }
+}
+
+export function getAppVersion() {
+    return APP_VERSION;
 }
 
 export function shutdownPostHog() {
