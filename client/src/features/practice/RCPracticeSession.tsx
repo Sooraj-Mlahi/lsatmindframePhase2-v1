@@ -55,7 +55,8 @@ export default function RCPracticeSession() {
   const [showEndPopup, setShowEndPopup] = useState(false);
   const [showSubmitPopup, setShowSubmitPopup] = useState(false);
   
-  const MIN_PASSAGES_FOR_ANALYSIS = 4;
+  const [completedPassageCount, setCompletedPassageCount] = useState(0);
+  const MIN_PASSAGES_FOR_ANALYSIS = 3;
 
   const step3Ref = useRef<HTMLDivElement>(null);
   
@@ -300,6 +301,7 @@ export default function RCPracticeSession() {
       setQuestionStartTime(Date.now());
       resetQuestionState();
     } else {
+      setCompletedPassageCount(prev => prev + 1);
       await loadNextPassage(session.id);
     }
   };
@@ -377,25 +379,23 @@ export default function RCPracticeSession() {
     return null;
   }
 
-  const getBestTrapAnswer = () => {
-    // Use bestTrapAnswers from question metadata if available
-    const trapLetter = currentQuestion?.bestTrapAnswers && currentQuestion.bestTrapAnswers.length > 0
-      ? currentQuestion.bestTrapAnswers[0]
-      : null;
-
-    if (trapLetter) {
-      const text = lookupChoiceText(currentQuestion?.answerChoices, trapLetter);
-      return text ? `${trapLetter} — ${text}` : `${trapLetter}`;
-    }
-
-    // Fallback: pick a different answer than the correct one
-    const allChoices = ['A', 'B', 'C', 'D', 'E'];
+  const getReflection2Target = (): string => {
     const correctAns = answerResult?.correctAnswer || currentQuestion?.correctAnswer || 'A';
-    const userAns = selectedAnswer || 'A';
-    const trapOptions = allChoices.filter(c => c !== correctAns && c !== userAns);
-    const fallback = trapOptions[0] || 'B';
-    const fallbackText = lookupChoiceText(currentQuestion?.answerChoices, fallback);
-    return fallbackText ? `${fallback} — ${fallbackText}` : fallback;
+    const userAns = selectedAnswer || '';
+
+    if (answerResult?.isCorrect) {
+      const trapLetter = currentQuestion?.bestTrapAnswers && currentQuestion.bestTrapAnswers.length > 0
+        ? currentQuestion.bestTrapAnswers.find(t => t !== userAns) || currentQuestion.bestTrapAnswers[0]
+        : null;
+      if (trapLetter && trapLetter !== userAns) return trapLetter;
+      const allChoices = ['A', 'B', 'C', 'D', 'E'];
+      const fallback = allChoices.find(c => c !== correctAns && c !== userAns) || 'B';
+      return fallback;
+    } else {
+      if (correctAns !== userAns) return correctAns;
+      const allChoices = ['A', 'B', 'C', 'D', 'E'];
+      return allChoices.find(c => c !== userAns) || 'B';
+    }
   };
 
   const isUserAnswerBestTrap = () => {
@@ -423,7 +423,7 @@ export default function RCPracticeSession() {
               <span className="text-[10px] font-mono text-text-faint uppercase">Q</span>
               <span className="text-xs font-mono text-text-main">{currentQuestionIndex + 1} of {passage?.questions.length || 0}</span>
             </div>
-            {passageCount >= MIN_PASSAGES_FOR_ANALYSIS ? (
+            {completedPassageCount >= MIN_PASSAGES_FOR_ANALYSIS ? (
               <button 
                 onClick={() => setShowSubmitPopup(true)}
                 className="ml-4 px-4 py-2 bg-accent-blue hover:bg-accent-blue/90 text-background text-xs font-medium rounded transition-colors"
@@ -696,13 +696,7 @@ export default function RCPracticeSession() {
               >
                 <h4 className="text-[10px] font-mono uppercase tracking-widest text-accent-indigo mb-3">Reflection 2/2</h4>
                 <label className="block text-[11px] text-text-secondary mb-2" data-testid="label-reflection-2">
-                  {answerResult?.isCorrect
-                    ? <>Why didn't you select option <span className="font-bold text-white">({currentQuestion?.bestTrapAnswers?.[0] || answerResult?.correctAnswer})</span>?</>
-                    : (
-                      <>
-                        Why didn't you select option <span className="font-bold text-white">({answerResult?.correctAnswer})</span>?
-                      </>
-                    )}
+                  Why didn't you select option <span className="font-bold text-white">({getReflection2Target()})</span>?
                 </label>
                 <div className="relative">
                   <textarea

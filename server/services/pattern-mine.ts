@@ -1,6 +1,8 @@
 
 import { prisma } from '../db';
 import { calculateREI } from './rei-engine';
+import { generatePatternInsight, setAiLogContext, clearAiLogContext } from '../ai-service';
+import { type TrapTagResult } from '../trap-tag-service';
 
 interface PatternReport {
     topTags: any[];
@@ -22,10 +24,8 @@ export async function generatePatternReport(batchId: string): Promise<PatternRep
         throw new Error('Batch not found');
     }
 
-    // 1. Calculate REI
     const reiScore = await calculateREI(batchId);
 
-    // 2. Aggregate tags
     const tagCounts: Record<string, number> = {};
     for (const attempt of batch.attempts) {
         const tags = attempt.acceptedTagIds || [];
@@ -34,17 +34,13 @@ export async function generatePatternReport(batchId: string): Promise<PatternRep
         }
     }
 
-    // Sort tags by frequency
     const sortedTags = Object.entries(tagCounts)
         .map(([tagId, count]) => ({ tagId, count }))
         .sort((a, b) => b.count - a.count)
-        .slice(0, 5); // Top 5
+        .slice(0, 5);
 
-    // 3. Generate synthesized insights (Placeholder for AI generation)
-    // In a real implementation, this would call the AI service with the top tags and sample questions.
     const insights = sortedTags.map(t => `You struggled with ${t.tagId} in ${t.count} questions.`);
 
-    // 4. Save to Batch
     await prisma.batch.update({
         where: { id: batchId },
         data: {
@@ -60,4 +56,171 @@ export async function generatePatternReport(batchId: string): Promise<PatternRep
         reiScore,
         insights
     };
+}
+
+export async function generateAndCacheInsights(userId: string, batchId: string): Promise<{ patterns: any[]; trapTags: any[] }> {
+    const incorrectQuestions = await prisma.sessionQuestion.findMany({
+        where: {
+            session: { userId },
+            isCorrect: false,
+        },
+        orderBy: { id: 'desc' },
+        take: 100,
+    });
+
+    const computeSeverityLabel = (occurrences: number): 'stabilizing' | 'medium' | 'high' => {
+        if (occurrences >= 4) return 'high';
+        if (occurrences >= 2) return 'medium';
+        return 'stabilizing';
+    };
+
+    const patternMap = new Map<string, {
+        tag: string;
+        count: number;
+        questionTypes: Set<string>;
+        totalConfidence: number;
+        nonDefaultConfidenceCount: number;
+        source: 'ai' | 'deterministic' | 'hybrid';
+    }>();
+
+    const trapTagMap = new Map<string, {
+        tagId: string;
+        tagName: string;
+        count: number;
+        questionTypes: Set<string>;
+        totalConfidence: number;
+        nonDefaultConfidenceCount: number;
+        matchedSignals: string[];
+    }>();
+
+    for (const q of incorrectQuestions) {
+        if (q.errorTag) {
+            const existing = patternMap.get(q.errorTag) || {
+                tag: q.errorTag,
+                count: 0,
+                questionTypes: new Set<string>(),
+                totalConfidence: 0,
+                nonDefaultConfidenceCount: 0,
+                source: 'ai' as const,
+            };
+            existing.count += 1;
+            existing.questionTypes.add(q.questionType);
+            existing.totalConfidence += q.confidence || 0;
+            if (q.confidence !== null && q.confidence !== undefined && q.confidence !== 3) {
+                existing.nonDefaultConfidenceCount += 1;
+            }
+            patternMap.set(q.errorTag, existing);
+        }
+
+        const rawTags = q.wrongChoiceTags;
+        const wrongTags = Array.isArray(rawTags) ? (rawTags as any) as TrapTagResult[] : null;
+        if (wrongTags) {
+            for (const tag of wrongTags) {
+                if (!tag || typeof tag.tagId !== 'string') continue;
+                const existing = trapTagMap.get(tag.tagId) || {
+                    tagId: tag.tagId,
+                    tagName: tag.tagName || 'Unknown',
+                    count: 0,
+                    questionTypes: new Set<string>(),
+                    totalConfidence: 0,
+                    nonDefaultConfidenceCount: 0,
+                    matchedSignals: [],
+                };
+                existing.count += 1;
+                existing.questionTypes.add(q.questionType);
+                existing.totalConfidence += q.confidence || 0;
+                if (q.confidence !== null && q.confidence !== undefined && q.confidence !== 3) {
+                    existing.nonDefaultConfidenceCount += 1;
+                }
+                if (Array.isArray(tag.matchedSignals)) {
+                    existing.matchedSignals = Array.from(new Set([...existing.matchedSignals, ...tag.matchedSignals]));
+                }
+                trapTagMap.set(tag.tagId, existing);
+            }
+        }
+    }
+
+    const patterns = Array.from(patternMap.values()).map((p) => ({
+        errorTag: p.tag,
+        occurrences: p.count,
+        severity: computeSeverityLabel(p.count),
+        questionTypes: Array.from(p.questionTypes),
+        avgConfidence: p.count > 0 ? Math.round(p.totalConfidence / p.count) : 0,
+        totalAttempts: p.count,
+        nonDefaultConfidenceCount: p.nonDefaultConfidenceCount,
+        source: p.source,
+    })).sort((a, b) => b.occurrences - a.occurrences);
+
+    let patternsWithInsights = patterns.map(p => ({ ...p } as any));
+    try {
+        setAiLogContext(userId, 'pattern-mine');
+        patternsWithInsights = await Promise.all(patterns.map(async (p) => {
+            const sampleQuestions = await prisma.sessionQuestion.findMany({
+                where: {
+                    session: { userId },
+                    isCorrect: false,
+                    errorTag: p.errorTag,
+                },
+                select: { whyWrongAppealed: true },
+                take: 3,
+                orderBy: { id: 'desc' },
+            });
+
+            const sampleReflections = sampleQuestions
+                .map(sq => sq.whyWrongAppealed)
+                .filter((r): r is string => !!r);
+
+            let aiInsight: string | undefined;
+            let explanation: string | undefined;
+            let whyThisHappens: { logicBreakdown?: string; mindHabit?: string } | undefined;
+            let lsatExploitation: string | undefined;
+            let prescription: string | undefined;
+
+            if (sampleReflections.length > 0) {
+                try {
+                    const insightData = await generatePatternInsight({
+                        patternName: p.errorTag,
+                        occurrences: p.occurrences,
+                        sampleReflections,
+                        severityHint: p.severity,
+                    } as any);
+                    aiInsight = insightData.description;
+                    explanation = insightData.explanation;
+                    whyThisHappens = insightData.whyThisHappens;
+                    lsatExploitation = insightData.lsatExploitation;
+                    prescription = insightData.prescription;
+                } catch (error) {
+                    console.error(`Failed to generate insight for ${p.errorTag}:`, error);
+                }
+            }
+
+            return { ...p, aiInsight, explanation, whyThisHappens, lsatExploitation, prescription };
+        }));
+    } finally {
+        clearAiLogContext();
+    }
+
+    const trapTags = Array.from(trapTagMap.values()).map((t) => ({
+        tagId: t.tagId,
+        tagName: t.tagName,
+        occurrences: t.count,
+        severity: computeSeverityLabel(t.count),
+        questionTypes: Array.from(t.questionTypes),
+        avgConfidence: t.count > 0 ? Math.round(t.totalConfidence / t.count) : 0,
+        totalAttempts: t.count,
+        nonDefaultConfidenceCount: t.nonDefaultConfidenceCount,
+        matchedSignals: t.matchedSignals.slice(0, 5),
+    })).sort((a, b) => b.occurrences - a.occurrences);
+
+    const payload = { patterns: patternsWithInsights, trapTags };
+
+    await prisma.batch.update({
+        where: { id: batchId },
+        data: {
+            insightCardsOutput: payload as any,
+            insightsGenerated: true,
+        },
+    });
+
+    return payload;
 }

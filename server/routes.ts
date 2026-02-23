@@ -6,7 +6,7 @@ import { extractTrapTags, extractTrapTagsForChoice, type ChoiceExplanations, typ
 import { generateInlineInsight, generateErrorTag, generatePatternInsight, setAiLogContext, clearAiLogContext } from './ai-service';
 import { calculateREI, selectAcceptedTags, getREISettingsSnapshot } from './services/rei-engine';
 import { checkBatchEligibility, updateBatchEligibility, getEligibilityStatus } from './services/batch-eligibility';
-import { generatePatternReport } from './services/pattern-mine';
+import { generatePatternReport, generateAndCacheInsights } from './services/pattern-mine';
 import { captureEvent } from './services/posthog-service';
 // Define constraints 
 const TAG_WEIGHTS_CONST = {
@@ -746,6 +746,15 @@ export async function registerRoutes(
             }
           });
           console.log(`[Session Complete] Batch ${batchId} closed with REI ${reiScore}`);
+
+          (async () => {
+            try {
+              await generateAndCacheInsights(session.userId, batchId);
+              console.log(`[Session Complete] Pattern insights cached for batch ${batchId}`);
+            } catch (err) {
+              console.error('[Session Complete] Background insight caching failed:', err);
+            }
+          })();
 
           // EMA smoothing: overallRei = round(0.35 * batchRei + 0.65 * previousOverallRei)
           // α = 0.35
@@ -1654,6 +1663,36 @@ export async function registerRoutes(
         return res.status(400).json({ error: "userId is required" });
       }
 
+      const latestClosedBatch = await prisma.batch.findFirst({
+        where: { userId, status: 'CLOSED' },
+        orderBy: { closedAt: 'desc' },
+        select: { id: true, insightCardsOutput: true, insightsGenerated: true, batchNumber: true },
+      });
+
+      if (latestClosedBatch?.insightsGenerated && latestClosedBatch.insightCardsOutput &&
+          typeof latestClosedBatch.insightCardsOutput === 'object' &&
+          'patterns' in (latestClosedBatch.insightCardsOutput as any)) {
+        try {
+          const closedBatch1 = await prisma.batch.findFirst({ where: { userId, batchNumber: 1 } });
+          if (closedBatch1) {
+            const userRecord = await prisma.user.findUnique({ where: { id: userId }, select: { firstBatchInsightsViewed: true } });
+            if (userRecord && !userRecord.firstBatchInsightsViewed) {
+              await prisma.user.update({ where: { id: userId }, data: { firstBatchInsightsViewed: true } });
+              const cached = latestClosedBatch.insightCardsOutput as any;
+              captureEvent('first_batch_insights_viewed', userId, {
+                batch_number: 1,
+                pattern_count: cached.patterns?.length || 0,
+                trap_tag_count: cached.trapTags?.length || 0,
+                timestamp: new Date().toISOString(),
+              });
+            }
+          }
+        } catch (err) {
+          console.warn('First-batch insights check failed:', err);
+        }
+        return res.json(latestClosedBatch.insightCardsOutput);
+      }
+
       // Get incorrect questions with error tags or trap tags
       const incorrectQuestions = await prisma.sessionQuestion.findMany({
         where: {
@@ -1876,10 +1915,20 @@ export async function registerRoutes(
         console.warn('First-batch insights check failed:', err);
       }
 
-      // Final response
-      // If patternsWithInsights was computed, use it; otherwise use patterns (no AI)
       const finalPatterns = (typeof _patternsWithInsights !== 'undefined') ? _patternsWithInsights : patterns;
-      res.json({ patterns: finalPatterns, trapTags });
+      const responsePayload = { patterns: finalPatterns, trapTags };
+
+      if (latestClosedBatch && !latestClosedBatch.insightsGenerated) {
+        prisma.batch.update({
+          where: { id: latestClosedBatch.id },
+          data: {
+            insightCardsOutput: responsePayload as any,
+            insightsGenerated: true,
+          },
+        }).catch(err => console.error('Failed to cache insights:', err));
+      }
+
+      res.json(responsePayload);
     } catch (error) {
       console.error("Error fetching error patterns:", error);
       res.status(500).json({ error: "Failed to fetch error patterns" });
