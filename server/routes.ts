@@ -662,22 +662,43 @@ export async function registerRoutes(
         return res.status(404).json({ error: "Session question not found" });
       }
 
-      // Extract trap tags immediately for REI calculation
+      // Extract trap tags immediately for REI calculation and persistence
       const question = sessionQuestion.lrQuestion || sessionQuestion.rcQuestion;
       let acceptedTags: TrapTagResult[] = [];
+      let reflectionTags: TrapTagResult[] = [];
+      let wrongChoiceTags: TrapTagResult[] = [];
+      let systemExplanationExcerpt: string | undefined;
 
       if (question && data.whyWrongAppealed) {
-        const extractedTags = extractTrapTags(data.whyWrongAppealed, question.questionType);
-        acceptedTags = selectAcceptedTags(extractedTags);
+        reflectionTags = extractTrapTags(data.whyWrongAppealed, question.questionType);
+        acceptedTags = selectAcceptedTags(reflectionTags);
+
+        const choiceExplanations = ('choiceExplanations' in question ? question.choiceExplanations : null) as ChoiceExplanations | null;
+        const fullExplanation = ('explanation' in question ? question.explanation : null) as string | null;
+        wrongChoiceTags = extractTrapTagsForChoice(
+          choiceExplanations,
+          sessionQuestion.selectedAnswer || "",
+          question.correctAnswer,
+          fullExplanation,
+          question.questionType
+        );
+
+        const selectedChoice = (sessionQuestion.selectedAnswer || "").toUpperCase() as keyof ChoiceExplanations;
+        systemExplanationExcerpt = choiceExplanations?.[selectedChoice]?.substring(0, 500)
+          || fullExplanation?.substring(0, 500)
+          || undefined;
       }
 
-      // Persist reflection data and REI tag weights
+      // Persist reflection data, deterministic tags, and REI tag weights
       const updated = await prisma.sessionQuestion.update({
         where: { id: data.sessionQuestionId },
         data: {
           whyWrongAppealed: data.whyWrongAppealed,
           whyRightDidntAppeal: data.whyRightDidntAppeal,
           actionToTake: data.actionToTake || undefined,
+          reflectionTags: reflectionTags.length > 0 ? (reflectionTags as any) : undefined,
+          wrongChoiceTags: wrongChoiceTags.length > 0 ? (wrongChoiceTags as any) : undefined,
+          systemExplanationExcerpt: systemExplanationExcerpt || undefined,
           // REI v1.1 tag acceptance
           acceptedTagIds: acceptedTags.map(t => t.tagId),
           tagWeightsUsed: acceptedTags.length > 0 ? (Object.fromEntries(
@@ -685,6 +706,8 @@ export async function registerRoutes(
           ) as any) : undefined,
         },
       });
+
+      console.log(`Reflection submitted for question ${data.sessionQuestionId}: reflectionTags=${reflectionTags.length}, wrongChoiceTags=${wrongChoiceTags.length}`);
 
       res.json(updated);
     } catch (error) {
