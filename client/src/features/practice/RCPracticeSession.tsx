@@ -55,10 +55,11 @@ export default function RCPracticeSession() {
   const [totalQuestionCount, setTotalQuestionCount] = useState(0);
   const [showEndPopup, setShowEndPopup] = useState(false);
   const [showSubmitPopup, setShowSubmitPopup] = useState(false);
+  const [isFinishing, setIsFinishing] = useState(false);
   
   const [completedPassageCount, setCompletedPassageCount] = useState(0);
   const MIN_PASSAGES_FOR_ANALYSIS = 3;
-  const blocker = useSessionGuard(!!session && !loading);
+  const blocker = useSessionGuard(!!session && !loading, isFinishing);
 
   const step3Ref = useRef<HTMLDivElement>(null);
   
@@ -309,10 +310,10 @@ export default function RCPracticeSession() {
   };
 
   const handleEndSession = async () => {
+    setIsFinishing(true);
     if (session) {
       try {
         await completeSession(session.id);
-        // Navigate to analyzing page with session info for batch AI analysis
         const sessionData = {
           sessionId: session.id,
           sessionType: 'RC',
@@ -763,6 +764,7 @@ export default function RCPracticeSession() {
             <div className="flex gap-3">
               <button
                 onClick={() => {
+                  setIsFinishing(true);
                   setShowEndPopup(false);
                   navigate('/dashboard');
                 }}

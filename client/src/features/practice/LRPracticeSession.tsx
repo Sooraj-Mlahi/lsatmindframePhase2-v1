@@ -53,9 +53,10 @@ export default function LRPracticeSession() {
   const [validationError, setValidationError] = useState<string | null>(null);
   const [showEndPopup, setShowEndPopup] = useState(false);
   const [showSubmitPopup, setShowSubmitPopup] = useState(false);
+  const [isFinishing, setIsFinishing] = useState(false);
   
   const MIN_QUESTIONS_FOR_ANALYSIS = 20;
-  const blocker = useSessionGuard(!!session && !loading);
+  const blocker = useSessionGuard(!!session && !loading, isFinishing);
   
   const step5Ref = useRef<HTMLDivElement>(null);
   
@@ -305,10 +306,10 @@ export default function LRPracticeSession() {
   };
 
   const handleEndSession = async () => {
+    setIsFinishing(true);
     if (session) {
       try {
         await completeSession(session.id);
-        // Navigate to analyzing page with session info for batch AI analysis
         const sessionData = {
           sessionId: session.id,
           sessionType: 'LR',
@@ -722,6 +723,7 @@ export default function LRPracticeSession() {
             <div className="flex gap-3">
               <button
                 onClick={() => {
+                  setIsFinishing(true);
                   setShowEndPopup(false);
                   navigate('/dashboard');
                 }}
