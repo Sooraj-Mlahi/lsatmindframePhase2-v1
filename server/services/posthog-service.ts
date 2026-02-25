@@ -59,6 +59,7 @@ export function captureEvent(eventName: string, distinctId: string, properties: 
     }
 
     try {
+        console.log(`[PostHog] CAPTURE: "${eventName}" for ${distinctId}`, JSON.stringify(mergedProperties));
         client.capture({
             distinctId,
             event: eventName,

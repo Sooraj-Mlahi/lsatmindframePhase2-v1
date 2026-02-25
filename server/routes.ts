@@ -301,6 +301,11 @@ export async function registerRoutes(
         where: { id: req.userId },
       });
 
+      const { error: authError } = await supabase.auth.admin.deleteUser(req.userId);
+      if (authError) {
+        console.error("Failed to delete Supabase Auth user (DB row already deleted):", authError);
+      }
+
       res.json({ success: true });
     } catch (error) {
       console.error("Failed to delete account:", error);
