@@ -363,6 +363,37 @@ export async function registerRoutes(
   });
 
   /**
+   * GET /api/session/active
+   * Check if the current user has an in-progress session
+   */
+  app.get("/api/session/active", async (req, res) => {
+    try {
+      if (!req.userId) {
+        return res.status(401).json({ error: "Authentication required" });
+      }
+
+      const activeSession = await prisma.session.findFirst({
+        where: { userId: req.userId, status: "in_progress" },
+        orderBy: { startedAt: "desc" },
+        select: { id: true, sessionType: true, startedAt: true },
+      });
+
+      if (activeSession) {
+        return res.json({
+          active: true,
+          sessionId: activeSession.id,
+          sessionType: activeSession.sessionType,
+        });
+      }
+
+      return res.json({ active: false });
+    } catch (error) {
+      console.error("Failed to check active session:", error);
+      res.status(500).json({ error: "Failed to check active session" });
+    }
+  });
+
+  /**
    * GET /api/session/:sessionId/next
    * Get the next question for a session (randomly selected from pool)
    */

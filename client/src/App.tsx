@@ -6,6 +6,7 @@ import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import { PostHogProvider } from "@/contexts/PostHogProvider";
 import NotFound from "@/pages/not-found";
 import Layout from "@/components/layout/Layout";
+import { ActiveSessionGuard } from "@/components/auth/ActiveSessionGuard";
 
 // Features
 import LandingPage from "@/features/auth/LandingPage";
@@ -47,7 +48,9 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
 function ProtectedLayout() {
   return (
     <ProtectedRoute>
-      <Layout />
+      <ActiveSessionGuard>
+        <Layout />
+      </ActiveSessionGuard>
     </ProtectedRoute>
   );
 }
