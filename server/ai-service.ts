@@ -691,6 +691,8 @@ async function callDashScope(
           schemaValid: true,
           retryCount: attempts - 1,
           httpStatus: 200,
+          batchId: context?.batchId || null,
+          attemptId: context?.attemptId || null,
         },
       }).catch((logError: Error) => {
         console.error('Failed to log AI call:', logError);
@@ -732,6 +734,8 @@ async function callDashScope(
           retryCount: attempts - 1,
           httpStatus: error?.response?.status || 500,
           errorType: error?.code === 'ECONNABORTED' ? 'timeout' : 'provider_error',
+          batchId: context?.batchId || null,
+          attemptId: context?.attemptId || null,
         },
       }).catch((logError: Error) => {
         console.error('Failed to log AI call (failed):', logError);

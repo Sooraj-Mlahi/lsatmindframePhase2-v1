@@ -1024,7 +1024,7 @@ export async function registerRoutes(
 
         try {
           if (needsAiAnalysis) {
-            setAiLogContext(session.userId, 'analyzeSession', { attemptId: sq.id });
+            setAiLogContext(session.userId, 'analyzeSession', { batchId: sq.batchId || undefined, attemptId: sq.id });
             try {
               [aiInsight, errorTag] = await Promise.all([
                 generateInlineInsight({
@@ -2081,7 +2081,7 @@ export async function registerRoutes(
           let errorTag = sq.errorTag || "";
 
           if (needsAiAnalysis) {
-            setAiLogContext(req.userId, 'backfillAnalysis', { attemptId: sq.id });
+            setAiLogContext(req.userId, 'backfillAnalysis', { batchId: sq.batchId || undefined, attemptId: sq.id });
             try {
               [aiInsight, errorTag] = await Promise.all([
                 generateInlineInsight({
