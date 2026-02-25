@@ -1,0 +1,69 @@
+Acceptance Checklist You Must Confirm
+A) Core Logic and Determinism
+1 Reflection 2 target-selection logic (spec compliance)
+PASS/FAIL: Reflection 2 target is computed server-side using the rule:
+If attempt isCorrect = true → target = best_trap_answer (must be different from selectedAnswer)
+If attempt isCorrect = false → target = correctAnswer (must be different from selectedAnswer)
+2 Insights determinism (no regeneration on reload)
+PASS/FAIL: Insights are generated once at batch close, persisted in DB and served from DB. No re-generation occurs on Insights page load.
+3 Eligibility thresholds
+PASS/FAIL (LR): eligible_to_submit flips true only after attempt 20 is persisted (server count), not at attempt 19 or at Q20 start.
+PASS/FAIL (RC): eligible_to_submit flips true only after 3 passages are completed (server-side), not earlier.
+
+B) Session UX and Navigation Guards
+4 Nav-lock route guard (direct URL)
+PASS/FAIL: Route guard blocks direct URL navigation during an active session and forces Resume or End.
+5 Reflection word counter live update
+PASS/FAIL: Word count updates on each keystroke using current input value and trims whitespace.
+6 Answer choice text not in DOM before Reveal
+PASS/FAIL: Before clicking Reveal, choice text is not rendered in DOM (only placeholders).
+
+C) Tables, History, Profile and Loading States
+7 Sticky headers (Review Tracker + Section History)
+PASS/FAIL: Table headers remain visible while scrolling in Review Tracker.
+PASS/FAIL: Table headers remain visible while scrolling in Section History.
+8 Loader on Tracker page (no blank screen)
+PASS/FAIL: Tracker page shows loader/skeleton while fetching, never a blank/black screen.
+9 Section History timer format includes hours
+PASS/FAIL: Duration is displayed as HH:MM:SS across system and manual entries, with minutes/seconds capped at 59.
+10 Profile “Member since”
+PASS/FAIL: User createdAt exists, is fetched and displayed as Member since. If missing, field is hidden (no “N/A”).
+11 Delete profile
+PASS/FAIL: Delete profile triggers correct backend call, returns success, logs user deletion and redirects appropriately.
+12 Dashboard hydration flicker
+PASS/FAIL: Dashboard metrics do not display incorrect transient values during load (skeleton or gated render).
+13 Duplicate “Shell Game” variants presentation
+PASS/FAIL: UI groups Shell Game variants into one card with combined count and a “Variants seen” line.
+
+D) PostHog Analytics (Implementation Proof)
+14 Global properties on key events
+PASS/FAIL: These properties are present on each key event: pilot_cohort, app_version, env, user_id.
+Events to prove with payload screenshots: batch_started, batch_completed, insights_viewed, ai_request_sent, ai_request_succeeded.
+15 insights_generated server event exists
+PASS/FAIL: insights_generated event is fired once per batch submit from backend.
+16 Batch stitching fields exist everywhere required
+PASS/FAIL: batchId, batch_number, section_type are present on batch_started, batch_completed, insights_generated, insights_viewed.
+17 batch_number never null
+PASS/FAIL: batch_number is always populated on batch_completed.
+18 AI telemetry linked to batch or attempt
+PASS/FAIL: ai_request_sent and ai_request_succeeded include attemptId for attempt-level calls and batchId/batch_number for batch-level calls.
+19 app_version consistent frontend + backend
+PASS/FAIL: Frontend and backend events use the same app_version value.
+20 Dashboards created
+PASS/FAIL: The 3 required dashboards exist with saved default filter pilot_cohort = pilot_1, plus the saved view “Pilot export view.”
+E) Insights and Pattern Mining Pipeline Persistence
+21 Insight storage exists
+Insight storage is implemented (InsightCard table or Batch.insightsJson).
+22 /pattern-mine runs once per submitted batch
+For a test submitted batchId, there is exactly 1 /pattern-mine call.
+23 Miner output is persisted and linked
+For that batchId, insight cards are persisted and retrievable (rows exist or insightsJson populated).
+24 Batch.insightsGenerated flips true
+Batch.insightsGenerated = true for the test batchId after submit.
+25 AiCallLog batch linkage is non-null
+AiCallLog.batchId is populated for batch-level calls (pattern-mine, analyze-session).
+26 Attempt tags are being saved
+In the test batch, reflectionTags is not null on at least some attempts and wrongChoiceTags is not null on incorrect attempts.
+
+
+
