@@ -397,7 +397,7 @@ export default function LRPracticeSession() {
           </div>
           <div className="flex gap-4 items-center">
             <span className="text-xs text-text-faint font-mono">Q{questionCount}</span>
-            {answeredCount >= MIN_QUESTIONS_FOR_ANALYSIS ? (
+            {answeredCount >= MIN_QUESTIONS_FOR_ANALYSIS && step === 1 ? (
               <button 
                 onClick={() => setShowSubmitPopup(true)}
                 className="px-4 py-2 bg-accent-blue hover:bg-accent-blue/90 text-background text-xs font-medium rounded transition-colors"
@@ -473,13 +473,12 @@ export default function LRPracticeSession() {
 
             <div className="space-y-3">
               {step < 2 ? (
-                ['A', 'B', 'C', 'D', 'E'].map((letter) => (
+                Array.from({ length: 5 }).map((_, i) => (
                   <div
-                    key={letter}
-                    className="w-full p-4 rounded border border-border-subtle bg-surface-highlight/10 flex gap-4 opacity-30"
+                    key={i}
+                    className="w-full p-4 rounded border border-border-subtle bg-surface-highlight/10 opacity-30"
                   >
-                    <span className="font-mono font-bold text-text-faint">({letter})</span>
-                    <span className="text-text-faint text-sm">—</span>
+                    <div className="h-4 w-full" />
                   </div>
                 ))
               ) : (

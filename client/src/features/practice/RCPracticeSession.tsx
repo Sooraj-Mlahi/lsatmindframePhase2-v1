@@ -425,7 +425,7 @@ export default function RCPracticeSession() {
               <span className="text-[10px] font-mono text-text-faint uppercase">Q</span>
               <span className="text-xs font-mono text-text-main">{currentQuestionIndex + 1} of {passage?.questions.length || 0}</span>
             </div>
-            {completedPassageCount >= MIN_PASSAGES_FOR_ANALYSIS ? (
+            {completedPassageCount >= MIN_PASSAGES_FOR_ANALYSIS && step === 1 ? (
               <button 
                 onClick={() => setShowSubmitPopup(true)}
                 className="ml-4 px-4 py-2 bg-accent-blue hover:bg-accent-blue/90 text-background text-xs font-medium rounded transition-colors"
@@ -573,13 +573,12 @@ export default function RCPracticeSession() {
 
             <div id="rc-answers" className="space-y-2">
               {step < 2 ? (
-                ['A', 'B', 'C', 'D', 'E'].map((letter) => (
+                Array.from({ length: 5 }).map((_, i) => (
                   <div
-                    key={letter}
-                    className="w-full p-4 rounded border border-border-subtle bg-background/50 flex gap-3 opacity-30"
+                    key={i}
+                    className="w-full p-4 rounded border border-border-subtle bg-background/50 opacity-30"
                   >
-                    <span className="font-mono font-bold text-text-faint">({letter})</span>
-                    <span className="text-text-faint text-sm">—</span>
+                    <div className="h-4 w-full" />
                   </div>
                 ))
               ) : (

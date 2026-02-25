@@ -285,12 +285,14 @@ export default function UserProfilePage() {
                   <span>User ID</span>
                   <span className="font-mono text-text-faint">{profile?.id?.slice(0, 8)}...</span>
                 </div>
-                <div className="flex justify-between">
-                  <span>Member Since</span>
-                  <span className="font-mono text-text-faint">
-                    {profile?.createdAt ? new Date(profile.createdAt).toLocaleDateString() : "N/A"}
-                  </span>
-                </div>
+                {profile?.createdAt && (
+                  <div className="flex justify-between">
+                    <span>Member Since</span>
+                    <span className="font-mono text-text-faint">
+                      {new Date(profile.createdAt).toLocaleDateString()}
+                    </span>
+                  </div>
+                )}
               </div>
            </div>
 

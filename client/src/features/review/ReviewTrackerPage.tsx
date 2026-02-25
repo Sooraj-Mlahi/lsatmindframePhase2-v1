@@ -387,29 +387,29 @@ export default function ReviewTrackerPage() {
               </div>
             ) : (
               <>
-                <div className="overflow-x-auto">
+                <div className="overflow-x-auto overflow-y-auto max-h-[calc(100vh-280px)]">
                   <table className="w-full text-left border-collapse min-w-[900px]">
-                    <thead className="sticky top-0 bg-[#0c0f16] z-10 shadow-sm">
+                    <thead className="sticky top-0 z-10 shadow-sm">
                       <tr>
-                        <th className="p-4 pl-6 text-[10px] font-mono uppercase tracking-widest text-text-faint font-medium border-b border-border-subtle w-20">
+                        <th className="p-4 pl-6 text-[10px] font-mono uppercase tracking-widest text-text-faint font-medium border-b border-border-subtle bg-[#0c0f16] w-20">
                           Date
                         </th>
-                        <th className="p-4 text-[10px] font-mono uppercase tracking-widest text-text-faint font-medium border-b border-border-subtle w-14">
+                        <th className="p-4 text-[10px] font-mono uppercase tracking-widest text-text-faint font-medium border-b border-border-subtle bg-[#0c0f16] w-14">
                           Type
                         </th>
-                        <th className="p-4 text-[10px] font-mono uppercase tracking-widest text-text-faint font-medium border-b border-border-subtle w-28">
+                        <th className="p-4 text-[10px] font-mono uppercase tracking-widest text-text-faint font-medium border-b border-border-subtle bg-[#0c0f16] w-28">
                           PT / Sec / Q
                         </th>
-                        <th className="p-4 text-[10px] font-mono uppercase tracking-widest text-text-faint font-medium border-b border-border-subtle">
+                        <th className="p-4 text-[10px] font-mono uppercase tracking-widest text-text-faint font-medium border-b border-border-subtle bg-[#0c0f16]">
                           Why Wrong Appealed
                         </th>
-                        <th className="p-4 text-[10px] font-mono uppercase tracking-widest text-text-faint font-medium border-b border-border-subtle">
+                        <th className="p-4 text-[10px] font-mono uppercase tracking-widest text-text-faint font-medium border-b border-border-subtle bg-[#0c0f16]">
                           Why Right Didn't Appeal
                         </th>
-                        <th className="p-4 text-[10px] font-mono uppercase tracking-widest text-text-faint font-medium border-b border-border-subtle w-32">
+                        <th className="p-4 text-[10px] font-mono uppercase tracking-widest text-text-faint font-medium border-b border-border-subtle bg-[#0c0f16] w-32">
                           Action To Take
                         </th>
-                        <th className="p-4 pr-6 text-[10px] font-mono uppercase tracking-widest text-text-faint font-medium border-b border-border-subtle text-center min-w-[160px]">
+                        <th className="p-4 pr-6 text-[10px] font-mono uppercase tracking-widest text-text-faint font-medium border-b border-border-subtle bg-[#0c0f16] text-center min-w-[160px]">
                           AI Insights
                         </th>
                       </tr>
@@ -545,7 +545,7 @@ export default function ReviewTrackerPage() {
             )}
           </div>
 
-          <div className="overflow-y-auto flex-1 custom-scroll">
+          <div className="overflow-y-auto overflow-x-auto flex-1 custom-scroll">
             {sessions.length === 0 ? (
               <div className="flex flex-col items-center justify-center h-full text-center p-8">
                 <span className="material-symbols-outlined text-4xl text-text-faint mb-4">history</span>
@@ -555,24 +555,24 @@ export default function ReviewTrackerPage() {
             ) : (
               <>
                 <table className="w-full text-left border-collapse">
-                  <thead className="sticky top-0 bg-[#0c0f16] z-10 shadow-sm">
+                  <thead className="sticky top-0 z-10 shadow-sm">
                     <tr>
-                      <th className="p-4 pl-6 text-[10px] font-mono uppercase tracking-widest text-text-faint font-medium border-b border-border-subtle w-32">
+                      <th className="p-4 pl-6 text-[10px] font-mono uppercase tracking-widest text-text-faint font-medium border-b border-border-subtle bg-[#0c0f16] w-32">
                         Date
                       </th>
-                      <th className="p-4 text-[10px] font-mono uppercase tracking-widest text-text-faint font-medium border-b border-border-subtle w-24">
+                      <th className="p-4 text-[10px] font-mono uppercase tracking-widest text-text-faint font-medium border-b border-border-subtle bg-[#0c0f16] w-24">
                         Type
                       </th>
-                      <th className="p-4 text-[10px] font-mono uppercase tracking-widest text-text-faint font-medium border-b border-border-subtle w-40">
+                      <th className="p-4 text-[10px] font-mono uppercase tracking-widest text-text-faint font-medium border-b border-border-subtle bg-[#0c0f16] w-40">
                         PrepTest / Section #
                       </th>
-                      <th className="p-4 text-[10px] font-mono uppercase tracking-widest text-text-faint font-medium border-b border-border-subtle w-28">
+                      <th className="p-4 text-[10px] font-mono uppercase tracking-widest text-text-faint font-medium border-b border-border-subtle bg-[#0c0f16] w-28">
                         Total Qs
                       </th>
-                      <th className="p-4 text-[10px] font-mono uppercase tracking-widest text-text-faint font-medium border-b border-border-subtle w-28">
+                      <th className="p-4 text-[10px] font-mono uppercase tracking-widest text-text-faint font-medium border-b border-border-subtle bg-[#0c0f16] w-28">
                         Total Correct
                       </th>
-                      <th className="p-4 pr-6 text-[10px] font-mono uppercase tracking-widest text-text-faint font-medium border-b border-border-subtle text-right w-28">
+                      <th className="p-4 pr-6 text-[10px] font-mono uppercase tracking-widest text-text-faint font-medium border-b border-border-subtle bg-[#0c0f16] text-right w-28">
                         Time Spent
                       </th>
                     </tr>
