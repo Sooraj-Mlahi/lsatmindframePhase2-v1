@@ -31,7 +31,7 @@ export default function UserProfilePage() {
   useEffect(() => {
     async function fetchProfile() {
       try {
-        const response = await api.get("/api/profile");
+        const response = await api.get("/profile");
         setProfile(response.data);
         setDisplayName(response.data.displayName || "");
         setTargetExamDate(response.data.targetExamDate || "");
@@ -48,7 +48,7 @@ export default function UserProfilePage() {
     setSaving(true);
     setMessage(null);
     try {
-      const response = await api.put("/api/profile", {
+      const response = await api.put("/profile", {
         displayName,
         targetExamDate,
       });
@@ -103,7 +103,7 @@ export default function UserProfilePage() {
   const handleDeleteAccount = async () => {
     setDeleting(true);
     try {
-      await api.delete("/api/profile");
+      await api.delete("/profile");
       await signOut();
       navigate("/");
     } catch (error) {
