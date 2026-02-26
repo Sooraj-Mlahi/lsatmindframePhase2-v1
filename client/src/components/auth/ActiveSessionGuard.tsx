@@ -4,6 +4,7 @@ import api from "@/lib/api";
 
 const SESSION_ROUTES = ["/practice/session", "/practice/rc-session"];
 const EXEMPT_ROUTES = ["/auth/login", "/auth/signup", "/auth/reset-password", "/"];
+const POST_SESSION_ROUTES = ["/practice/analyzing", "/practice/feedback"];
 
 interface ActiveSessionInfo {
   active: boolean;
@@ -19,11 +20,12 @@ export function ActiveSessionGuard({ children }: { children: React.ReactNode }) 
   const [ending, setEnding] = useState(false);
 
   const isOnSessionRoute = SESSION_ROUTES.some((r) => location.pathname.startsWith(r));
+  const isPostSessionRoute = POST_SESSION_ROUTES.some((r) => location.pathname.startsWith(r));
   const isExemptRoute = EXEMPT_ROUTES.some((r) => location.pathname === r) ||
     location.pathname.startsWith("/auth/");
 
   useEffect(() => {
-    if (isOnSessionRoute || isExemptRoute) {
+    if (isOnSessionRoute || isExemptRoute || isPostSessionRoute) {
       setShowModal(false);
       return;
     }

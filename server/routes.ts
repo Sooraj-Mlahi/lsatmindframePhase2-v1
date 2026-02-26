@@ -301,9 +301,27 @@ export async function registerRoutes(
         where: { id: req.userId },
       });
 
-      const { error: authError } = await supabase.auth.admin.deleteUser(req.userId);
-      if (authError) {
-        console.error("Failed to delete Supabase Auth user (DB row already deleted):", authError);
+      try {
+        const deleteRes = await fetch(
+          `${process.env.SUPABASE_URL}/auth/v1/admin/users/${req.userId}`,
+          {
+            method: 'DELETE',
+            headers: {
+              'Authorization': `Bearer ${process.env.SUPABASE_SERVICE_ROLE_KEY}`,
+              'apikey': `${process.env.SUPABASE_SERVICE_ROLE_KEY}`,
+              'Content-Type': 'application/json',
+            },
+          }
+        );
+        if (!deleteRes.ok) {
+          const errBody = await deleteRes.text();
+          console.error(`Failed to delete Supabase Auth user (status ${deleteRes.status}):`, errBody);
+          console.error(`Key prefix used: ${(process.env.SUPABASE_SERVICE_ROLE_KEY || '').substring(0, 15)}...`);
+        } else {
+          console.log(`Supabase Auth user ${req.userId} deleted successfully`);
+        }
+      } catch (authErr) {
+        console.error("Failed to delete Supabase Auth user:", authErr);
       }
 
       res.json({ success: true });
