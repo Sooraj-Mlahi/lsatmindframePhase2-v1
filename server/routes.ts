@@ -297,13 +297,27 @@ export async function registerRoutes(
         return res.status(401).json({ error: "Authentication required" });
       }
 
-      await prisma.user.delete({
-        where: { id: req.userId },
+      const userId = req.userId;
+
+      await prisma.aiCallLog.deleteMany({ where: { userId } });
+      await prisma.reviewItem.deleteMany({ where: { userId } });
+
+      const userSessions = await prisma.session.findMany({
+        where: { userId },
+        select: { id: true },
       });
+      const sessionIds = userSessions.map(s => s.id);
+      if (sessionIds.length > 0) {
+        await prisma.sessionQuestion.deleteMany({ where: { sessionId: { in: sessionIds } } });
+      }
+
+      await prisma.session.deleteMany({ where: { userId } });
+      await prisma.batch.deleteMany({ where: { userId } });
+      await prisma.user.delete({ where: { id: userId } });
 
       try {
         const deleteRes = await fetch(
-          `${process.env.SUPABASE_URL}/auth/v1/admin/users/${req.userId}`,
+          `${process.env.SUPABASE_URL}/auth/v1/admin/users/${userId}`,
           {
             method: 'DELETE',
             headers: {
@@ -316,9 +330,8 @@ export async function registerRoutes(
         if (!deleteRes.ok) {
           const errBody = await deleteRes.text();
           console.error(`Failed to delete Supabase Auth user (status ${deleteRes.status}):`, errBody);
-          console.error(`Key prefix used: ${(process.env.SUPABASE_SERVICE_ROLE_KEY || '').substring(0, 15)}...`);
         } else {
-          console.log(`Supabase Auth user ${req.userId} deleted successfully`);
+          console.log(`Supabase Auth user ${userId} deleted successfully`);
         }
       } catch (authErr) {
         console.error("Failed to delete Supabase Auth user:", authErr);
@@ -823,10 +836,14 @@ export async function registerRoutes(
           console.log(`[Session Complete] REI calculated: ${reiScore}`);
 
           // Read batchNumber and sectionType for telemetry
-          const batchRec = await prisma.batch.findUnique({ where: { id: batchId }, select: { batchNumber: true, sectionType: true } });
-          const batchNumber = batchRec?.batchNumber ?? null;
-          if (batchNumber === null) {
-            console.warn(`[PostHog] batch_completed: batchNumber is null for batch ${batchId}`);
+          const batchRec = await prisma.batch.findUnique({ where: { id: batchId }, select: { batchNumber: true, sectionType: true, userId: true } });
+          let batchNumber = batchRec?.batchNumber ?? null;
+          if (batchNumber === null && batchRec?.userId) {
+            const closedCount = await prisma.batch.count({
+              where: { userId: batchRec.userId, status: 'closed' },
+            });
+            batchNumber = closedCount > 0 ? closedCount : 1;
+            console.warn(`[PostHog] batch_completed: batchNumber was null for batch ${batchId}, resolved to ${batchNumber} from closed batch count`);
           }
 
           // PostHog: Track batch completion

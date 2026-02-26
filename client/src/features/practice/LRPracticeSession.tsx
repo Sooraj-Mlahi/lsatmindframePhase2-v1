@@ -307,6 +307,7 @@ export default function LRPracticeSession() {
 
   const handleEndSession = async () => {
     setIsFinishing(true);
+    sessionStorage.setItem('is_submitting', 'true');
     if (session) {
       try {
         await completeSession(session.id);

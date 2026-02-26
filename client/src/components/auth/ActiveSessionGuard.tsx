@@ -30,6 +30,13 @@ export function ActiveSessionGuard({ children }: { children: React.ReactNode }) 
       return;
     }
 
+    const isSubmitting = sessionStorage.getItem('is_submitting') === 'true';
+    if (isSubmitting) {
+      sessionStorage.removeItem('is_submitting');
+      setShowModal(false);
+      return;
+    }
+
     let cancelled = false;
 
     const checkActiveSession = async () => {
@@ -55,7 +62,7 @@ export function ActiveSessionGuard({ children }: { children: React.ReactNode }) 
     return () => {
       cancelled = true;
     };
-  }, [location.pathname, isOnSessionRoute, isExemptRoute]);
+  }, [location.pathname, isOnSessionRoute, isExemptRoute, isPostSessionRoute]);
 
   const handleResume = () => {
     if (!sessionInfo) return;
