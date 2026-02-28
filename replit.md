@@ -25,8 +25,9 @@ Preferred communication style: Simple, everyday language.
 - **AI Service**: Uses Alibaba's DashScope API (Qwen model) via `server/ai-service.ts` for generating inline insights, error tags, and pattern insights
 - **Trap Tag System**: Deterministic taxonomy-based tagging of wrong answer choices (`server/trap-tag-service.ts` + `server/data/trap_tags_v1.json`). Tags categorize why a wrong answer was appealing (e.g., "out_of_scope", "reverses_logic", "distortion")
 - **REI Engine**: Custom scoring engine (`server/services/rei-engine.ts`) that calculates a 0-100 Reflective Error Index based on tag weights, confidence multipliers, difficulty moderators, and trap answer detection
-- **Batch System**: Users complete batches of questions (20 for LR, 3 passages for RC). Batch eligibility is checked before REI calculation (`server/services/batch-eligibility.ts`)
+- **Batch System**: Users complete batches of questions (20 for LR, 3 passages for RC). Batch eligibility is checked before REI calculation (`server/services/batch-eligibility.ts`). Idempotency guard (`activeMiningBatchIds` Set + DB status checks) prevents duplicate batch-close and pattern-mine runs
 - **Pattern Mining**: Aggregates error patterns across batches and generates AI-powered reports (`server/services/pattern-mine.ts`)
+- **Reflection 2 Target**: Computed server-side in `computeReflection2Target()` during answer submission. For wrong answers → correctAnswer; for correct answers → bestTrapAnswer (excluding selectedAnswer). Stored as `reflection2Target` on SessionQuestion; frontend reads from API response
 
 ### Database
 - **Primary ORM**: Prisma (`@prisma/client`) connected to a Supabase-hosted PostgreSQL database via `DIRECT_URL`

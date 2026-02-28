@@ -43,6 +43,13 @@ export async function verifyDatabaseConnection(): Promise<boolean> {
       console.warn('Runtime migration for firstBatchInsightsViewed failed (non-fatal):', mErr?.message || mErr);
     }
 
+    try {
+      await prisma.$executeRawUnsafe('ALTER TABLE "SessionQuestion" ADD COLUMN IF NOT EXISTS "reflection2Target" TEXT;');
+      console.log('Runtime migration: ensured SessionQuestion.reflection2Target column exists');
+    } catch (mErr) {
+      console.warn('Runtime migration for reflection2Target failed (non-fatal):', (mErr as any)?.message || mErr);
+    }
+
     return true;
   } catch (error) {
     console.error('Database connection failed:', error);

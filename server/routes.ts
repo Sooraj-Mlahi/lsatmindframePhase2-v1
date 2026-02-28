@@ -172,6 +172,23 @@ async function getOrCreateOpenBatch(userId: string, sectionType: 'LR' | 'RC'): P
   return batch.id;
 }
 
+function computeReflection2Target(
+  isCorrect: boolean,
+  correctAnswer: string,
+  selectedAnswer: string,
+  bestTrapAnswers: string[] | null | undefined
+): string {
+  const ALL_CHOICES = ['A', 'B', 'C', 'D', 'E'];
+  if (!isCorrect) {
+    return correctAnswer;
+  }
+  if (bestTrapAnswers && bestTrapAnswers.length > 0) {
+    const trap = bestTrapAnswers.find(t => t !== selectedAnswer);
+    if (trap) return trap;
+  }
+  return ALL_CHOICES.find(c => c !== correctAnswer && c !== selectedAnswer) || 'B';
+}
+
 const activeMiningBatchIds = new Set<string>();
 
 export async function registerRoutes(
@@ -616,6 +633,8 @@ export async function registerRoutes(
         correctAnswer = question.correctAnswer;
         isCorrect = data.selectedAnswer === correctAnswer;
 
+        const reflection2Target = computeReflection2Target(isCorrect, correctAnswer, data.selectedAnswer, question.bestTrapAnswers);
+
         const sessionQuestion = await prisma.sessionQuestion.create({
           data: {
             sessionId: data.sessionId,
@@ -628,7 +647,7 @@ export async function registerRoutes(
             confidence: data.confidence,
             timeSpent: data.timeSpent,
             isCorrect,
-            // REI v1.1: Capture metadata snapshots
+            reflection2Target,
             snapshotDifficultyBars: question.difficultyBars,
             snapshotBestTrapAnswers: question.bestTrapAnswers,
             snapshotQuestionType: question.questionType,
@@ -648,6 +667,7 @@ export async function registerRoutes(
           sessionQuestionId: sessionQuestion.id,
           isCorrect,
           correctAnswer,
+          reflection2Target,
           batchId,
           snapshotBestTrapAnswers: sessionQuestion.snapshotBestTrapAnswers,
         });
@@ -663,6 +683,8 @@ export async function registerRoutes(
         correctAnswer = question.correctAnswer;
         isCorrect = data.selectedAnswer === correctAnswer;
 
+        const reflection2Target = computeReflection2Target(isCorrect, correctAnswer, data.selectedAnswer, question.bestTrapAnswers);
+
         const sessionQuestion = await prisma.sessionQuestion.create({
           data: {
             sessionId: data.sessionId,
@@ -675,7 +697,7 @@ export async function registerRoutes(
             confidence: data.confidence,
             timeSpent: data.timeSpent,
             isCorrect,
-            // Capture snapshot for RC as well if available
+            reflection2Target,
             snapshotQuestionType: "RC",
             snapshotPassageId: question.passageId,
             snapshotBestTrapAnswers: question.bestTrapAnswers || null,
@@ -696,6 +718,7 @@ export async function registerRoutes(
           sessionQuestionId: sessionQuestion.id,
           isCorrect,
           correctAnswer,
+          reflection2Target,
           batchId,
           snapshotBestTrapAnswers: sessionQuestion.snapshotBestTrapAnswers,
         });
@@ -776,7 +799,12 @@ export async function registerRoutes(
         },
       });
 
-      console.log(`Reflection submitted for question ${data.sessionQuestionId}: reflectionTags=${reflectionTags.length}, wrongChoiceTags=${wrongChoiceTags.length}`);
+      console.log(`[DATA AUDIT] Saved tags for Attempt ${data.sessionQuestionId}: ${JSON.stringify({
+        reflectionTags: reflectionTags.length > 0 ? reflectionTags.map(t => t.tagId) : [],
+        wrongChoiceTags: wrongChoiceTags.length > 0 ? wrongChoiceTags.map(t => t.tagId) : [],
+        acceptedTagIds: acceptedTags.map(t => t.tagId),
+        systemExplanationExcerpt: systemExplanationExcerpt ? systemExplanationExcerpt.substring(0, 80) + '...' : null,
+      })}`);
 
       res.json(updated);
     } catch (error) {

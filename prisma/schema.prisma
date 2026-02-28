@@ -140,6 +140,7 @@ model SessionQuestion {
   reflectionTags           Json?
   wrongChoiceTags          Json?
   systemExplanationExcerpt String?
+  reflection2Target        String?
   
   // REI v1.1 metadata snapshots (captured at attempt time)
   snapshotDifficultyBars   Int?

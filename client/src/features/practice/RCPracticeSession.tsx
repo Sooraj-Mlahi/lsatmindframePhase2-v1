@@ -44,6 +44,7 @@ export default function RCPracticeSession() {
     isCorrect: boolean;
     correctAnswer: string;
     sessionQuestionId: string;
+    reflection2Target?: string;
   } | null>(null);
   const [questionStartTime, setQuestionStartTime] = useState<number>(Date.now());
   const [passageCount, setPassageCount] = useState(0);
@@ -384,22 +385,12 @@ export default function RCPracticeSession() {
   }
 
   const getReflection2Target = (): string => {
+    if (answerResult?.reflection2Target) return answerResult.reflection2Target;
     const correctAns = answerResult?.correctAnswer || currentQuestion?.correctAnswer || 'A';
     const userAns = selectedAnswer || '';
-
-    if (answerResult?.isCorrect) {
-      const trapLetter = currentQuestion?.bestTrapAnswers && currentQuestion.bestTrapAnswers.length > 0
-        ? currentQuestion.bestTrapAnswers.find(t => t !== userAns) || currentQuestion.bestTrapAnswers[0]
-        : null;
-      if (trapLetter && trapLetter !== userAns) return trapLetter;
-      const allChoices = ['A', 'B', 'C', 'D', 'E'];
-      const fallback = allChoices.find(c => c !== correctAns && c !== userAns) || 'B';
-      return fallback;
-    } else {
-      if (correctAns !== userAns) return correctAns;
-      const allChoices = ['A', 'B', 'C', 'D', 'E'];
-      return allChoices.find(c => c !== userAns) || 'B';
-    }
+    if (!answerResult?.isCorrect) return correctAns;
+    const allChoices = ['A', 'B', 'C', 'D', 'E'];
+    return allChoices.find(c => c !== correctAns && c !== userAns) || 'B';
   };
 
   const isUserAnswerBestTrap = () => {
