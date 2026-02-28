@@ -823,11 +823,13 @@ export default function RCPracticeSession() {
               <button
                 onClick={() => {
                   setShowSubmitPopup(false);
+                  setSubmitting(true);
                   handleEndSession();
                 }}
-                className="flex-1 py-2.5 bg-accent-blue text-background text-sm font-medium rounded hover:bg-accent-blue/90 transition-colors"
+                disabled={submitting}
+                className="flex-1 py-2.5 bg-accent-blue text-background text-sm font-medium rounded hover:bg-accent-blue/90 transition-colors disabled:opacity-50"
               >
-                Submit Session
+                {submitting ? "Submitting..." : "Submit Session"}
               </button>
               <button
                 onClick={() => setShowSubmitPopup(false)}

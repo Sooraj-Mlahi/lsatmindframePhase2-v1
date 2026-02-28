@@ -172,6 +172,8 @@ async function getOrCreateOpenBatch(userId: string, sectionType: 'LR' | 'RC'): P
   return batch.id;
 }
 
+const activeMiningBatchIds = new Set<string>();
+
 export async function registerRoutes(
   httpServer: Server,
   app: Express
@@ -797,6 +799,15 @@ export async function registerRoutes(
       console.log(`[Session Complete] ROUTE HIT - Session: ${sessionId}`);
       console.log(`========================================\n`);
 
+      const existingSession = await prisma.session.findUnique({
+        where: { id: sessionId },
+        select: { status: true },
+      });
+      if (existingSession?.status === 'completed') {
+        console.warn(`[Session Complete] DUPLICATE: Session ${sessionId} already completed — skipping`);
+        return res.json({ id: sessionId, status: 'completed', alreadyCompleted: true });
+      }
+
       const session = await prisma.session.update({
         where: { id: sessionId },
         data: {
@@ -804,11 +815,10 @@ export async function registerRoutes(
           completedAt: new Date(),
         },
         include: {
-          questions: true, // Load ALL questions to get batchId
+          questions: true,
         },
       });
 
-      // Update batch eligibility and calculate REI if applicable
       const firstQuestion = session.questions[0];
       console.log('[Session Complete] Debug info:', {
         sessionId,
@@ -819,78 +829,90 @@ export async function registerRoutes(
 
       if (firstQuestion && firstQuestion.batchId) {
         const batchId = firstQuestion.batchId;
-        console.log(`[Session Complete] Processing batch ${batchId}`);
 
-        await updateBatchEligibility(batchId);
-        const eligibility = await getEligibilityStatus(batchId);
-
-        console.log(`[Session Complete] Batch eligibility:`, {
-          batchId,
-          eligible: eligibility.eligible,
-          remaining: eligibility.remaining
-        });
-
-        if (eligibility.eligible) {
-          console.log(`[Session Complete] Calculating REI for batch ${batchId}...`);
-          const reiScore = await calculateREI(batchId);
-          console.log(`[Session Complete] REI calculated: ${reiScore}`);
-
-          // Read batchNumber and sectionType for telemetry
-          const batchRec = await prisma.batch.findUnique({ where: { id: batchId }, select: { batchNumber: true, sectionType: true, userId: true } });
-          let batchNumber = batchRec?.batchNumber ?? null;
-          if (batchNumber === null && batchRec?.userId) {
-            const closedCount = await prisma.batch.count({
-              where: { userId: batchRec.userId, status: 'closed' },
-            });
-            batchNumber = closedCount > 0 ? closedCount : 1;
-            console.warn(`[PostHog] batch_completed: batchNumber was null for batch ${batchId}, resolved to ${batchNumber} from closed batch count`);
-          }
-
-          // PostHog: Track batch completion
-          captureEvent('batch_completed', session.userId, {
-            user_id: session.userId,
-            batchId,
-            batch_number: batchNumber,
-            section_type: batchRec?.sectionType || session.sessionType,
-            reiScore,
-            timestamp: new Date().toISOString(),
-          });
-
-          await prisma.batch.update({
-            where: { id: batchId },
-            data: {
-              reiScore,
-              reiVersion: 'v1.1',
-              reiSettingsSnapshot: getREISettingsSnapshot() as any,
-              // Close batch if eligible (implied completion of requirements)
-              status: 'CLOSED',
-              closedAt: new Date(),
-            }
-          });
-          console.log(`[Session Complete] Batch ${batchId} closed with REI ${reiScore}`);
-
-          // EMA smoothing: overallRei = round(0.35 * batchRei + 0.65 * previousOverallRei)
-          // α = 0.35
-          const EMA_ALPHA = 0.35;
-          const user = await prisma.user.findUnique({
-            where: { id: session.userId },
-            select: { overallReiValue: true },
-          });
-          const previousOverallRei = user?.overallReiValue;
-          let newOverallRei: number;
-          if (previousOverallRei === null || previousOverallRei === undefined) {
-            // First batch ever: overallRei = batchRei
-            newOverallRei = reiScore;
-          } else {
-            newOverallRei = Math.round(EMA_ALPHA * reiScore + (1 - EMA_ALPHA) * previousOverallRei);
-          }
-          await prisma.user.update({
-            where: { id: session.userId },
-            data: { overallReiValue: newOverallRei },
-          });
-          console.log(`[Session Complete] EMA REI updated: previous=${previousOverallRei ?? 'none'}, batch=${reiScore}, new=${newOverallRei}`);
+        if (activeMiningBatchIds.has(batchId)) {
+          console.warn(`[Session Complete] LOCKED: Batch ${batchId} is already being processed — skipping`);
         } else {
-          console.log(`[Session Complete] Batch ${batchId} not eligible yet, needs ${eligibility.remaining} more questions`);
+          activeMiningBatchIds.add(batchId);
+          try {
+            const batchCheck = await prisma.batch.findUnique({
+              where: { id: batchId },
+              select: { status: true, insightsGenerated: true },
+            });
+            if (batchCheck?.status === 'CLOSED' || batchCheck?.insightsGenerated) {
+              console.warn(`[Session Complete] DUPLICATE: Batch ${batchId} already closed/mined (status=${batchCheck.status}, insightsGenerated=${batchCheck.insightsGenerated}) — skipping batch close`);
+            } else {
+              console.log(`[Session Complete] Processing batch ${batchId}`);
+
+              await updateBatchEligibility(batchId);
+              const eligibility = await getEligibilityStatus(batchId);
+
+              console.log(`[Session Complete] Batch eligibility:`, {
+                batchId,
+                eligible: eligibility.eligible,
+                remaining: eligibility.remaining
+              });
+
+              if (eligibility.eligible) {
+                console.log(`[Session Complete] Calculating REI for batch ${batchId}...`);
+                const reiScore = await calculateREI(batchId);
+                console.log(`[Session Complete] REI calculated: ${reiScore}`);
+
+                const batchRec = await prisma.batch.findUnique({ where: { id: batchId }, select: { batchNumber: true, sectionType: true, userId: true } });
+                let batchNumber = batchRec?.batchNumber ?? null;
+                if (batchNumber === null && batchRec?.userId) {
+                  const closedCount = await prisma.batch.count({
+                    where: { userId: batchRec.userId, status: 'closed' },
+                  });
+                  batchNumber = closedCount > 0 ? closedCount : 1;
+                  console.warn(`[PostHog] batch_completed: batchNumber was null for batch ${batchId}, resolved to ${batchNumber} from closed batch count`);
+                }
+
+                captureEvent('batch_completed', session.userId, {
+                  user_id: session.userId,
+                  batchId,
+                  batch_number: batchNumber,
+                  section_type: batchRec?.sectionType || session.sessionType,
+                  reiScore,
+                  timestamp: new Date().toISOString(),
+                });
+
+                await prisma.batch.update({
+                  where: { id: batchId },
+                  data: {
+                    reiScore,
+                    reiVersion: 'v1.1',
+                    reiSettingsSnapshot: getREISettingsSnapshot() as any,
+                    status: 'CLOSED',
+                    closedAt: new Date(),
+                  }
+                });
+                console.log(`[Session Complete] Batch ${batchId} closed with REI ${reiScore}`);
+
+                const EMA_ALPHA = 0.35;
+                const user = await prisma.user.findUnique({
+                  where: { id: session.userId },
+                  select: { overallReiValue: true },
+                });
+                const previousOverallRei = user?.overallReiValue;
+                let newOverallRei: number;
+                if (previousOverallRei === null || previousOverallRei === undefined) {
+                  newOverallRei = reiScore;
+                } else {
+                  newOverallRei = Math.round(EMA_ALPHA * reiScore + (1 - EMA_ALPHA) * previousOverallRei);
+                }
+                await prisma.user.update({
+                  where: { id: session.userId },
+                  data: { overallReiValue: newOverallRei },
+                });
+                console.log(`[Session Complete] EMA REI updated: previous=${previousOverallRei ?? 'none'}, batch=${reiScore}, new=${newOverallRei}`);
+              } else {
+                console.log(`[Session Complete] Batch ${batchId} not eligible yet, needs ${eligibility.remaining} more questions`);
+              }
+            }
+          } finally {
+            activeMiningBatchIds.delete(batchId);
+          }
         }
       } else {
         console.error('[Session Complete] ERROR: No batchId found on first question!', {
@@ -988,13 +1010,22 @@ export async function registerRoutes(
             }
           }
 
-          console.log(`[Session Complete] All hybrid tagging done. Running pattern-mine for batch ${firstQuestion?.batchId}...`);
           if (firstQuestion?.batchId) {
-            try {
-              await generateAndCacheInsights(session.userId, firstQuestion.batchId);
-              console.log(`[Session Complete] Pattern insights cached for batch ${firstQuestion.batchId}`);
-            } catch (err) {
-              console.error('[Session Complete] Pattern insight caching failed:', err);
+            const miningBatchId = firstQuestion.batchId;
+            const batchBeforeMine = await prisma.batch.findUnique({
+              where: { id: miningBatchId },
+              select: { insightsGenerated: true },
+            });
+            if (batchBeforeMine?.insightsGenerated) {
+              console.warn(`[Session Complete] Pattern-mine SKIPPED: batch ${miningBatchId} already has insightsGenerated=true`);
+            } else {
+              console.log(`[Session Complete] All hybrid tagging done. Running pattern-mine for batch ${miningBatchId}...`);
+              try {
+                await generateAndCacheInsights(session.userId, miningBatchId);
+                console.log(`[Session Complete] Pattern insights cached for batch ${miningBatchId}`);
+              } catch (err) {
+                console.error('[Session Complete] Pattern insight caching failed:', err);
+              }
             }
           }
         } catch (bgError) {
