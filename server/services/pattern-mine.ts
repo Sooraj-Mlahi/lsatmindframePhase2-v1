@@ -55,8 +55,10 @@ export async function generatePatternReport(batchId: string): Promise<PatternRep
     captureEvent('insights_generated', batch.userId, {
         user_id: batch.userId,
         batchId,
+        batch_number: batch.batchNumber ?? null,
+        section_type: batch.sectionType ?? null,
+        rei_value: reiScore,
         pattern_count: sortedTags.length,
-        rei_score: reiScore,
         timestamp: new Date().toISOString(),
     });
 
@@ -232,9 +234,17 @@ export async function generateAndCacheInsights(userId: string, batchId: string):
         },
     });
 
+    const batchMeta = await prisma.batch.findUnique({
+        where: { id: batchId },
+        select: { batchNumber: true, sectionType: true, reiScore: true },
+    });
+
     captureEvent('insights_generated', userId, {
         user_id: userId,
         batchId,
+        batch_number: batchMeta?.batchNumber ?? null,
+        section_type: batchMeta?.sectionType ?? null,
+        rei_value: batchMeta?.reiScore ?? null,
         pattern_count: patternsWithInsights.length,
         trap_tag_count: trapTags.length,
         timestamp: new Date().toISOString(),

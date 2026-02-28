@@ -34,12 +34,14 @@ export default function InsightsPage() {
   useEffect(() => {
     if (!loading && !error && patterns.length > 0 && !hasTrackedView) {
       posthog.capture('insights_viewed', {
+        user_id: posthog.get_distinct_id() || undefined,
         pattern_count: patterns.length,
         trap_tag_count: trapTags.length,
         batchId: batchContext?.batchId || undefined,
         batch_number: batchContext?.batch_number || undefined,
         section_type: batchContext?.section_type || undefined,
         pilot_cohort: 'pilot_1',
+        app_version: '1.0.0',
         env: import.meta.env.MODE === 'production' ? 'prod' : (import.meta.env.MODE === 'staging' ? 'staging' : 'dev'),
       });
 
