@@ -434,10 +434,33 @@ export async function registerRoutes(
       });
 
       if (activeSession) {
+        const completedQuestionCount = await prisma.sessionQuestion.count({
+          where: {
+            sessionId: activeSession.id,
+            isCorrect: { not: null },
+          },
+        });
+
+        let completedPassageCount = 0;
+        if (activeSession.sessionType === 'RC') {
+          const distinctPassages = await prisma.sessionQuestion.findMany({
+            where: {
+              sessionId: activeSession.id,
+              isCorrect: { not: null },
+              snapshotPassageId: { not: null },
+            },
+            select: { snapshotPassageId: true },
+            distinct: ['snapshotPassageId'],
+          });
+          completedPassageCount = distinctPassages.length;
+        }
+
         return res.json({
           active: true,
           sessionId: activeSession.id,
           sessionType: activeSession.sessionType,
+          completedQuestionCount,
+          completedPassageCount,
         });
       }
 

@@ -145,8 +145,15 @@ export default function RCPracticeSession() {
         const existingSessionId = searchParams.get('sessionId');
         let currentSession: Session;
         
+        const resumeCount = searchParams.get('completedCount');
         if (existingSessionId) {
           currentSession = { id: existingSessionId } as Session;
+          if (resumeCount) {
+            const count = parseInt(resumeCount, 10);
+            if (!isNaN(count) && count > 0) {
+              setPassageCount(count);
+            }
+          }
         } else {
           currentSession = await startSession('RC');
         }

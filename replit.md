@@ -28,6 +28,7 @@ Preferred communication style: Simple, everyday language.
 - **Batch System**: Users complete batches of questions (20 for LR, 3 passages for RC). Batch eligibility is checked before REI calculation (`server/services/batch-eligibility.ts`). Idempotency guard (`activeMiningBatchIds` Set + DB status checks) prevents duplicate batch-close and pattern-mine runs
 - **Pattern Mining**: Aggregates error patterns across batches and generates AI-powered reports (`server/services/pattern-mine.ts`)
 - **Reflection 2 Target**: Computed server-side in `computeReflection2Target()` during answer submission. For wrong answers → correctAnswer; for correct answers → bestTrapAnswer (excluding selectedAnswer). Stored as `reflection2Target` on SessionQuestion; frontend reads from API response
+- **Session Resume**: `GET /api/session/active` returns `completedQuestionCount` and `completedPassageCount` (distinct passages for RC). ActiveSessionGuard passes the appropriate count via URL params; LR/RC practice sessions initialize their counters from it so progress bar and question label resume correctly
 
 ### Database
 - **Primary ORM**: Prisma (`@prisma/client`) connected to a Supabase-hosted PostgreSQL database via `DIRECT_URL`

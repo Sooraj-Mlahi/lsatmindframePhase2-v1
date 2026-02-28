@@ -10,6 +10,8 @@ interface ActiveSessionInfo {
   active: boolean;
   sessionId?: string;
   sessionType?: string;
+  completedQuestionCount?: number;
+  completedPassageCount?: number;
 }
 
 export function ActiveSessionGuard({ children }: { children: React.ReactNode }) {
@@ -66,9 +68,12 @@ export function ActiveSessionGuard({ children }: { children: React.ReactNode }) 
 
   const handleResume = () => {
     if (!sessionInfo) return;
-    const route = sessionInfo.sessionType === "RC"
-      ? `/practice/rc-session?sessionId=${sessionInfo.sessionId}`
-      : `/practice/session?sessionId=${sessionInfo.sessionId}`;
+    const isRC = sessionInfo.sessionType === "RC";
+    const count = isRC ? sessionInfo.completedPassageCount : sessionInfo.completedQuestionCount;
+    const countParam = count ? `&completedCount=${count}` : '';
+    const route = isRC
+      ? `/practice/rc-session?sessionId=${sessionInfo.sessionId}${countParam}`
+      : `/practice/session?sessionId=${sessionInfo.sessionId}${countParam}`;
     setShowModal(false);
     navigate(route);
   };
@@ -96,7 +101,8 @@ export function ActiveSessionGuard({ children }: { children: React.ReactNode }) 
               <h3 className="text-lg font-medium text-text-main">Active Session Detected</h3>
             </div>
             <p className="text-sm text-text-secondary mb-6 leading-relaxed">
-              You have an active {sessionInfo?.sessionType || "practice"} session in progress. 
+              You have an active {sessionInfo?.sessionType || "practice"} session in progress
+              {sessionInfo?.completedQuestionCount ? ` (${sessionInfo.completedQuestionCount} question${sessionInfo.completedQuestionCount !== 1 ? 's' : ''} completed)` : ''}. 
               Would you like to resume where you left off, or end the session?
             </p>
             <div className="flex gap-3">

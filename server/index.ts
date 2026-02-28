@@ -99,5 +99,6 @@ app.use((req, res, next) => {
   const port = parseInt(process.env.PORT || "5000", 10);
   httpServer.listen(port, "0.0.0.0", () => {
     log(`serving on port ${port}`);
+    console.log(`[PILOT READY] Reminder: Increase Supabase Email Rate Limit to 20/h before launch`);
   });
 })();
