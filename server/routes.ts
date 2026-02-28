@@ -869,15 +869,6 @@ export async function registerRoutes(
           });
           console.log(`[Session Complete] Batch ${batchId} closed with REI ${reiScore}`);
 
-          (async () => {
-            try {
-              await generateAndCacheInsights(session.userId, batchId);
-              console.log(`[Session Complete] Pattern insights cached for batch ${batchId}`);
-            } catch (err) {
-              console.error('[Session Complete] Background insight caching failed:', err);
-            }
-          })();
-
           // EMA smoothing: overallRei = round(0.35 * batchRei + 0.65 * previousOverallRei)
           // α = 0.35
           const EMA_ALPHA = 0.35;
@@ -931,7 +922,6 @@ export async function registerRoutes(
             const question = sq.lrQuestion || sq.rcQuestion;
             if (!question) continue;
 
-            // Check if needs AI analysis or just tagging backfill
             const needsAiAnalysis = !sq.aiInsight || !sq.errorTag;
             const needsTagging = !sq.reflectionTags || !sq.wrongChoiceTags || !sq.systemExplanationExcerpt;
 
@@ -995,6 +985,16 @@ export async function registerRoutes(
               console.log(`Hybrid tagging completed for question ${sq.id}: reflection=${reflectionTags.length}, wrongChoice=${wrongChoiceTags.length} (using ${choiceExplanations?.[selectedChoice] ? 'choice-specific' : 'fallback'} explanation)`);
             } catch (aiError) {
               console.error(`Hybrid tagging failed for question ${sq.id}:`, aiError);
+            }
+          }
+
+          console.log(`[Session Complete] All hybrid tagging done. Running pattern-mine for batch ${firstQuestion?.batchId}...`);
+          if (firstQuestion?.batchId) {
+            try {
+              await generateAndCacheInsights(session.userId, firstQuestion.batchId);
+              console.log(`[Session Complete] Pattern insights cached for batch ${firstQuestion.batchId}`);
+            } catch (err) {
+              console.error('[Session Complete] Pattern insight caching failed:', err);
             }
           }
         } catch (bgError) {

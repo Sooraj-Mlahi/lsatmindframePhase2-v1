@@ -70,12 +70,13 @@ export async function generatePatternReport(batchId: string): Promise<PatternRep
 export async function generateAndCacheInsights(userId: string, batchId: string): Promise<{ patterns: any[]; trapTags: any[] }> {
     const incorrectQuestions = await prisma.sessionQuestion.findMany({
         where: {
-            session: { userId },
+            batchId,
             isCorrect: false,
         },
         orderBy: { id: 'desc' },
-        take: 100,
     });
+
+    console.log(`[Pattern-Mine] Batch ${batchId}: found ${incorrectQuestions.length} incorrect questions, errorTags: ${incorrectQuestions.filter(q => q.errorTag).length}, wrongChoiceTags: ${incorrectQuestions.filter(q => q.wrongChoiceTags).length}`);
 
     const computeSeverityLabel = (occurrences: number): 'stabilizing' | 'medium' | 'high' => {
         if (occurrences >= 4) return 'high';
@@ -166,7 +167,7 @@ export async function generateAndCacheInsights(userId: string, batchId: string):
         patternsWithInsights = await Promise.all(patterns.map(async (p) => {
             const sampleQuestions = await prisma.sessionQuestion.findMany({
                 where: {
-                    session: { userId },
+                    batchId,
                     isCorrect: false,
                     errorTag: p.errorTag,
                 },
