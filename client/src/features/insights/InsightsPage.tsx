@@ -41,7 +41,7 @@ export default function InsightsPage() {
         batch_number: batchContext?.batch_number || undefined,
         section_type: batchContext?.section_type || undefined,
         pilot_cohort: 'pilot_1',
-        app_version: '1.0.0',
+        app_version: batchContext?.app_version || '1.0.0',
         env: import.meta.env.MODE === 'production' ? 'prod' : (import.meta.env.MODE === 'staging' ? 'staging' : 'dev'),
       });
 

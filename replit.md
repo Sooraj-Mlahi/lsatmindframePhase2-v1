@@ -71,7 +71,7 @@ Preferred communication style: Simple, everyday language.
 - **Config**: `POSTHOG_API_KEY`, `POSTHOG_HOST`, `VITE_PUBLIC_POSTHOG_KEY`, `VITE_PUBLIC_POSTHOG_HOST`
 - **Usage**: Client-side via `posthog-js` (page views, user identification), server-side via `posthog-node` (batch completion events, AI request metrics). Includes pilot cohort tagging
 - **Events emitted**: `batch_started`, `batch_completed` (with user_id, batchId, batch_number, section_type), `insights_generated` (from pattern-mine after DB save), `insights_viewed` (client-side with batchContext), `ai_request_sent/succeeded/failed/retry` (with batchId/attemptId), `first_batch_insights_viewed`
-- **App version**: Read from `package.json` on backend (`posthog-service.ts`), removed hardcoded frontend version
+- **App version**: Read from `package.json` on backend (`posthog-service.ts`); frontend reads `app_version` from `/api/insights/patterns` batchContext response (synced from backend `getAppVersion()`). Also exposed via `/api/config/supabase` `appVersion` field
 - **AI telemetry context**: `AiLogContext` in `ai-service.ts` includes userId, endpoint, optional batchId and attemptId for full funnel stitching
 - **Dashboard definitions**: `scripts/create-posthog-dashboards.ts` outputs JSON for 3 pilot dashboards (Cohort Scorecard, Batch Performance, AI Reliability)
 - **Dev mode**: Events buffered in-memory for debugging; skips remote sending if API key not configured

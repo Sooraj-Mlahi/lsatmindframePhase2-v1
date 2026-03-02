@@ -7,7 +7,7 @@ import { generateInlineInsight, generateErrorTag, generatePatternInsight, setAiL
 import { calculateREI, selectAcceptedTags, getREISettingsSnapshot } from './services/rei-engine';
 import { checkBatchEligibility, updateBatchEligibility, getEligibilityStatus } from './services/batch-eligibility';
 import { generatePatternReport, generateAndCacheInsights } from './services/pattern-mine';
-import { captureEvent } from './services/posthog-service';
+import { captureEvent, getAppVersion } from './services/posthog-service';
 // Define constraints 
 const TAG_WEIGHTS_CONST = {
   // High severity (5 points)
@@ -209,6 +209,7 @@ export async function registerRoutes(
     res.json({
       url: process.env.SUPABASE_URL || '',
       anonKey: process.env.SUPABASE_ANON_KEY || '',
+      appVersion: getAppVersion(),
     });
   });
 
@@ -1877,6 +1878,7 @@ export async function registerRoutes(
         batchId: latestClosedBatch.id,
         batch_number: latestClosedBatch.batchNumber,
         section_type: latestClosedBatch.sectionType || null,
+        app_version: getAppVersion(),
       } : null;
 
       if (latestClosedBatch?.insightsGenerated && latestClosedBatch.insightCardsOutput &&

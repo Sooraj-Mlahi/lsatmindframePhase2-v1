@@ -1,0 +1,40 @@
+Task: Final Hardening for Review 10 - Full Compliance Pass
+Context: We are integrating the proprietary Core-24 taxonomy and fixing 12 critical logic/persistence gaps to reach a Clean Acceptance State.
+
+Action 1: Taxonomy & Mapping Policy (Items 2, 7, 8, 11)
+
+Load Assets: Integrate lr_taxonomy_core24_sub48_v1.json, rc_taxonomy_core24_sub48_v1.json, and mapping_policy_v1.json.
+
+Strict Gating: Update server/services/pattern-mine.ts and trap-tag-service.ts. Reject any tag ID not found in these files.
+
+Normalization: Aggregate patterns strictly by coreTagId. Resolve tagName and severity server-side from the JSON files, not free-form AI strings.
+
+Metrics: Store unique_coreTagIds_seen and reflectionTag_coverage_rate in the Batch record for audit.
+
+Action 2: Deterministic Reflection 2 (Item 1 - MUST FIX)
+
+Server-Side Logic: In POST /api/session/submit-answer, calculate reflection2Target immediately:
+
+If isCorrect is false -> target = correctAnswer.
+
+If isCorrect is true -> target = bestTrapAnswer (ensure target != selectedAnswer).
+
+Persistence: Await the Prisma write to ensure reflection2Target is never NULL in SessionQuestion.
+
+Action 3: Session State & Recovery (Items 8, 9, 10)
+
+Index-Aware Resume: Update GET /api/session/active to return completedCount.
+
+Frontend Sync: In LRPracticeSession and RCPracticeSession, use this count to initialize the questionCount so the user resumes exactly where they left off (e.g., Question 14/20).
+
+Accuracy Guard: Exclude sessions with status OPEN or IN_PROGRESS from global accuracy metrics.
+
+Action 4: Analytics & Batch Integrity (Items 3, 4, 5, 6, 12)
+
+Idempotency: Use a server-side lock to ensure /pattern-mine runs exactly once per batch.
+
+Batch Close: In a single transaction, update status to CLOSED, persist reiScore, and set eligibleToSubmit.
+
+PostHog: Fire batch_completed and insights_generated with rei_value, batch_number, and section_type. Add latencyMs to AI telemetry.
+
+Constraint: Do not return "Success" until you verify that the [DATA AUDIT] log shows the new proprietary coreTagId values being saved.

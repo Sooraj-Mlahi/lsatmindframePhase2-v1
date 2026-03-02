@@ -423,6 +423,7 @@ export interface BatchContext {
   batchId: string;
   batch_number: number;
   section_type: string | null;
+  app_version?: string;
 }
 
 export interface PatternsResponse {

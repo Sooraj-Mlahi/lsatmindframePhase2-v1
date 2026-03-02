@@ -1,0 +1,125 @@
+{
+  "schemaVersion": "1.0",
+  "policyVersion": "mapping_policy_v1",
+  "taxonomyLoading": {
+    "validateOnStartup": true,
+    "requireUniqueIdsPerSection": true,
+    "requireParentCoreExists": true,
+    "rejectUnknownIds": true
+  },
+  "tagging": {
+    "reflection": {
+      "allowSubTags": false,
+      "maxAcceptedTags": 4,
+      "minConfidence": 0.6,
+      "maxTagsPerFamily": 1
+    },
+    "wrongChoice": {
+      "allowSubTags": true,
+      "maxAcceptedTags": 1,
+      "minConfidence": 1.0
+    }
+  },
+  "primarySelection": {
+    "enabled": true,
+    "method": "score_then_precedence",
+    "scoreTieEpsilon": 0.05,
+    "precedenceBySection": {
+      "LR": {
+        "LR_FAM_SCOPE_RELEVANCE": [
+          "LR_CORE_SCOPE_OUT_OF_SCOPE",
+          "LR_CORE_SCOPE_WRONG_FOCUS",
+          "LR_CORE_SCOPE_TOO_BROAD",
+          "LR_CORE_SCOPE_TOO_NARROW"
+        ],
+        "LR_FAM_FIDELITY_STRENGTH": [
+          "LR_CORE_FIDELITY_DISTORTION",
+          "LR_CORE_FIDELITY_REVERSAL",
+          "LR_CORE_FIDELITY_TOO_STRONG",
+          "LR_CORE_FIDELITY_TOO_WEAK"
+        ],
+        "LR_FAM_FORMAL_LOGIC": [
+          "LR_CORE_LOGIC_NECESSITY_SUFFICIENCY",
+          "LR_CORE_LOGIC_CONDITIONAL_CHAIN",
+          "LR_CORE_LOGIC_QUANTIFIERS_SCOPE",
+          "LR_CORE_LOGIC_FALSE_CHOICE"
+        ],
+        "LR_FAM_CAUSAL_DIAGNOSTICS": [
+          "LR_CORE_CAUSAL_ALTERNATIVE",
+          "LR_CORE_CAUSAL_REVERSE",
+          "LR_CORE_CAUSAL_CORRELATION",
+          "LR_CORE_CAUSAL_MECHANISM"
+        ],
+        "LR_FAM_ARGUMENT_ROLES": [
+          "LR_CORE_ROLE_PREMISE_CONCLUSION",
+          "LR_CORE_ROLE_SUPPORT_MISMATCH",
+          "LR_CORE_ROLE_GENERALIZATION_SAMPLE",
+          "LR_CORE_ROLE_COMPARISON_BASELINE"
+        ],
+        "LR_FAM_TASK_ALIGNMENT": [
+          "LR_CORE_TASK_ASSUMPTION_MISFIT",
+          "LR_CORE_TASK_IMPACT_MISFIT",
+          "LR_CORE_TASK_PRINCIPLE_ERROR",
+          "LR_CORE_TASK_METHOD_FLAW_ERROR"
+        ]
+      },
+      "RC": {
+        "RC_FAM_PASSAGE_REPRESENTATION": [
+          "RC_CORE_MAIN_POINT_MISREAD",
+          "RC_CORE_PASSAGE_STRUCTURE_MISREAD",
+          "RC_CORE_VIEWPOINT_CONFUSION",
+          "RC_CORE_TONE_ATTITUDE_ERROR"
+        ],
+        "RC_FAM_DETAIL_DISCIPLINE": [
+          "RC_CORE_DETAIL_WRONG",
+          "RC_CORE_DETAIL_NOT_SUPPORTED",
+          "RC_CORE_DETAIL_TOO_BROAD",
+          "RC_CORE_DETAIL_TOO_NARROW"
+        ],
+        "RC_FAM_INFERENCE_CONTROL": [
+          "RC_CORE_INFERENCE_TOO_STRONG",
+          "RC_CORE_INFERENCE_WRONG_BRIDGE",
+          "RC_CORE_INFERENCE_UNLICENSED_PROJECTION",
+          "RC_CORE_CAUSAL_TEMPORAL_ERROR"
+        ],
+        "RC_FAM_QUESTION_TASK_FIT": [
+          "RC_CORE_TASK_FUNCTION_MISREAD",
+          "RC_CORE_TASK_PURPOSE_METHOD_MISREAD",
+          "RC_CORE_TASK_REFERENCE_MISREAD",
+          "RC_CORE_TASK_EXCEPT_LEAST_MISREAD"
+        ],
+        "RC_FAM_COMPARATIVE_PASSAGES": [
+          "RC_CORE_COMPARISON_ALIGNMENT_ERROR",
+          "RC_CORE_COMPARISON_VIEWPOINT_SWAP",
+          "RC_CORE_COMPARISON_METHOD_SWAP",
+          "RC_CORE_COMPARISON_SCOPE_MISMATCH"
+        ],
+        "RC_FAM_ANSWER_CHOICE_DISCIPLINE": [
+          "RC_CORE_ANSWER_HALF_RIGHT",
+          "RC_CORE_ANSWER_REVERSED",
+          "RC_CORE_ANSWER_TRAP_LANGUAGE",
+          "RC_CORE_ANSWER_WRONG_LEVEL"
+        ]
+      }
+    }
+  },
+  "insights": {
+    "maxCardsPerBatch": 10,
+    "maxWordsPerCard": 160,
+    "severityRules": [
+      { "minCount": 1, "maxCount": 1, "label": "stabilizing" },
+      { "minCount": 2, "maxCount": 3, "label": "medium" },
+      { "minCount": 4, "maxCount": 999999, "label": "high" }
+    ],
+    "neverShowSeverityLabel": ["low severity"],
+    "avgConfidenceDisplay": {
+      "minAttempts": 5,
+      "minNonNeutralFraction": 0.3,
+      "neutralConfidenceValue": 3
+    }
+  },
+  "rei": {
+    "baseTagPointsIncorrectNoTags": 10,
+    "emaAlpha": 0.35
+  }
+}

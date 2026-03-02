@@ -1,0 +1,645 @@
+{
+  "schemaVersion": "1.0",
+  "taxonomyVersion": "lr_core24_sub48_v1",
+  "sectionType": "LR",
+  "families": [
+    {
+      "id": "LR_FAM_SCOPE_RELEVANCE",
+      "displayName": "Scope & Relevance",
+      "description": "The Domain"
+    },
+    {
+      "id": "LR_FAM_FIDELITY_STRENGTH",
+      "displayName": "Fidelity & Strength",
+      "description": "The Translation"
+    },
+    {
+      "id": "LR_FAM_FORMAL_LOGIC",
+      "displayName": "Formal Logic",
+      "description": "The Mechanics"
+    },
+    {
+      "id": "LR_FAM_CAUSAL_DIAGNOSTICS",
+      "displayName": "Causal Diagnostics",
+      "description": "The Why"
+    },
+    {
+      "id": "LR_FAM_ARGUMENT_ROLES",
+      "displayName": "Argument Roles",
+      "description": "The Structure"
+    },
+    {
+      "id": "LR_FAM_TASK_ALIGNMENT",
+      "displayName": "Task Alignment",
+      "description": "The Prompt"
+    }
+  ],
+  "coreTags": [
+    {
+      "id": "LR_CORE_SCOPE_OUT_OF_SCOPE",
+      "familyId": "LR_FAM_SCOPE_RELEVANCE",
+      "displayName": "Out of Scope",
+      "definition": "Introduces entities, times, or domains not anchored to the stimulus.",
+      "prescriptiveRule": "Reject any choice that introduces an unlicensed entity, timeframe, or domain.",
+      "defaultWeight": 3
+    },
+    {
+      "id": "LR_CORE_SCOPE_WRONG_FOCUS",
+      "familyId": "LR_FAM_SCOPE_RELEVANCE",
+      "displayName": "Wrong Focus",
+      "definition": "Uses the correct entities but addresses the wrong relationship or issue.",
+      "prescriptiveRule": "Keep the same entities, then match the relationship the question is actually testing.",
+      "defaultWeight": 3
+    },
+    {
+      "id": "LR_CORE_SCOPE_TOO_NARROW",
+      "familyId": "LR_FAM_SCOPE_RELEVANCE",
+      "displayName": "Too Narrow",
+      "definition": "Captures only a slice of the required target (often a trap in Main Point).",
+      "prescriptiveRule": "Check whether the choice covers the full target, not just a true fragment.",
+      "defaultWeight": 2
+    },
+    {
+      "id": "LR_CORE_SCOPE_TOO_BROAD",
+      "familyId": "LR_FAM_SCOPE_RELEVANCE",
+      "displayName": "Too Broad",
+      "definition": "Expands a localized premise into a universal or overreaching domain.",
+      "prescriptiveRule": "Do not universalize beyond what the stimulus supports.",
+      "defaultWeight": 2
+    },
+
+    {
+      "id": "LR_CORE_FIDELITY_DISTORTION",
+      "familyId": "LR_FAM_FIDELITY_STRENGTH",
+      "displayName": "Distortion",
+      "definition": "Twists meaning, shifts definitions mid-argument (Equivocation), or subtly changes qualifiers.",
+      "prescriptiveRule": "Translate the choice back into the stimulus’ terms and reject any meaning shift.",
+      "defaultWeight": 3
+    },
+    {
+      "id": "LR_CORE_FIDELITY_TOO_STRONG",
+      "familyId": "LR_FAM_FIDELITY_STRENGTH",
+      "displayName": "Too Strong",
+      "definition": "Claims more certainty, magnitude, or probability than the text supports.",
+      "prescriptiveRule": "Match strength: avoid upgrading probability or scope.",
+      "defaultWeight": 3
+    },
+    {
+      "id": "LR_CORE_FIDELITY_TOO_WEAK",
+      "familyId": "LR_FAM_FIDELITY_STRENGTH",
+      "displayName": "Too Weak",
+      "definition": "Fails to close the gap in Sufficient Assumption/Strengthen tasks by being too tentative.",
+      "prescriptiveRule": "In SA/Strengthen, demand language strong enough to close the logical gap.",
+      "defaultWeight": 2
+    },
+    {
+      "id": "LR_CORE_FIDELITY_REVERSAL",
+      "familyId": "LR_FAM_FIDELITY_STRENGTH",
+      "displayName": "Reversal",
+      "definition": "Flips the direction of support, effect, or temporal sequence.",
+      "prescriptiveRule": "Track direction and time order explicitly before selecting.",
+      "defaultWeight": 3
+    },
+
+    {
+      "id": "LR_CORE_LOGIC_NECESSITY_SUFFICIENCY",
+      "familyId": "LR_FAM_FORMAL_LOGIC",
+      "displayName": "Necessity vs Sufficiency",
+      "definition": "Confuses a requirement with a guarantee.",
+      "prescriptiveRule": "Separate requirements from guarantees, then test direction.",
+      "defaultWeight": 4
+    },
+    {
+      "id": "LR_CORE_LOGIC_QUANTIFIERS_SCOPE",
+      "familyId": "LR_FAM_FORMAL_LOGIC",
+      "displayName": "Quantifiers & Scope",
+      "definition": "Mishandles \"some/most/all\" intersections or improper negations.",
+      "prescriptiveRule": "Treat quantifiers and negations as operators and keep them stable.",
+      "defaultWeight": 3
+    },
+    {
+      "id": "LR_CORE_LOGIC_FALSE_CHOICE",
+      "familyId": "LR_FAM_FORMAL_LOGIC",
+      "displayName": "False Choice",
+      "definition": "Assumes a false dichotomy or treats coexistence as impossible.",
+      "prescriptiveRule": "Ask whether both can be true or whether a third option exists.",
+      "defaultWeight": 2
+    },
+    {
+      "id": "LR_CORE_LOGIC_CONDITIONAL_CHAIN",
+      "familyId": "LR_FAM_FORMAL_LOGIC",
+      "displayName": "Conditional Chain",
+      "definition": "Breaks multi-step linking or executes an invalid contrapositive.",
+      "prescriptiveRule": "Check each link and use only valid contraposition.",
+      "defaultWeight": 4
+    },
+
+    {
+      "id": "LR_CORE_CAUSAL_CORRELATION",
+      "familyId": "LR_FAM_CAUSAL_DIAGNOSTICS",
+      "displayName": "Correlation vs Causation",
+      "definition": "Treats association as causation, often ignoring base rates (Base Rate Neglect).",
+      "prescriptiveRule": "Separate association from causation and consider background rates.",
+      "defaultWeight": 3
+    },
+    {
+      "id": "LR_CORE_CAUSAL_ALTERNATIVE",
+      "familyId": "LR_FAM_CAUSAL_DIAGNOSTICS",
+      "displayName": "Alternative Explanation",
+      "definition": "Fails to account for confounding factors or third-variable causes.",
+      "prescriptiveRule": "Ask what else could cause the effect, including confounders.",
+      "defaultWeight": 3
+    },
+    {
+      "id": "LR_CORE_CAUSAL_REVERSE",
+      "familyId": "LR_FAM_CAUSAL_DIAGNOSTICS",
+      "displayName": "Reverse Causality",
+      "definition": "Reverses the causal arrow or ignores cyclical feedback loops.",
+      "prescriptiveRule": "Test direction and consider feedback loops before inferring cause.",
+      "defaultWeight": 3
+    },
+    {
+      "id": "LR_CORE_CAUSAL_MECHANISM",
+      "familyId": "LR_FAM_CAUSAL_DIAGNOSTICS",
+      "displayName": "Mechanism Gap",
+      "definition": "Assumes a functional bridge between cause and effect without evidence.",
+      "prescriptiveRule": "Demand the missing mechanism rather than assuming it exists.",
+      "defaultWeight": 2
+    },
+
+    {
+      "id": "LR_CORE_ROLE_PREMISE_CONCLUSION",
+      "familyId": "LR_FAM_ARGUMENT_ROLES",
+      "displayName": "Premise vs Conclusion",
+      "definition": "Misidentifies the main claim or confuses intermediate conclusions with main ones.",
+      "prescriptiveRule": "Label conclusion, premises, and intermediates before evaluating choices.",
+      "defaultWeight": 3
+    },
+    {
+      "id": "LR_CORE_ROLE_SUPPORT_MISMATCH",
+      "familyId": "LR_FAM_ARGUMENT_ROLES",
+      "displayName": "Support Mismatch",
+      "definition": "Evidence provided does not logically connect to or adequately bear the weight of the claim.",
+      "prescriptiveRule": "Check whether the evidence is relevant and strong enough for the claim.",
+      "defaultWeight": 3
+    },
+    {
+      "id": "LR_CORE_ROLE_GENERALIZATION_SAMPLE",
+      "familyId": "LR_FAM_ARGUMENT_ROLES",
+      "displayName": "Generalization & Part-Whole",
+      "definition": "Overgeneralizes from a bad sample or confuses properties of a part with the whole.",
+      "prescriptiveRule": "Scale the conclusion to the evidence and avoid part-to-whole leaps.",
+      "defaultWeight": 3
+    },
+    {
+      "id": "LR_CORE_ROLE_COMPARISON_BASELINE",
+      "familyId": "LR_FAM_ARGUMENT_ROLES",
+      "displayName": "Comparison & Baseline",
+      "definition": "Flawed analogies, changing baselines mid-argument, or incomparable reference classes.",
+      "prescriptiveRule": "Compare like with like and keep baselines stable.",
+      "defaultWeight": 2
+    },
+
+    {
+      "id": "LR_CORE_TASK_IMPACT_MISFIT",
+      "familyId": "LR_FAM_TASK_ALIGNMENT",
+      "displayName": "Impact Misfit",
+      "definition": "Affects a side premise, moves the wrong lever, or deepens a paradox instead of resolving it.",
+      "prescriptiveRule": "Identify the hinge of the task and pick the choice that moves that hinge.",
+      "defaultWeight": 3
+    },
+    {
+      "id": "LR_CORE_TASK_ASSUMPTION_MISFIT",
+      "familyId": "LR_FAM_TASK_ALIGNMENT",
+      "displayName": "Assumption Misfit",
+      "definition": "Picks a plausible real-world fact over the logically required gap.",
+      "prescriptiveRule": "Target what must be true for the argument to work, not what seems plausible.",
+      "defaultWeight": 3
+    },
+    {
+      "id": "LR_CORE_TASK_PRINCIPLE_ERROR",
+      "familyId": "LR_FAM_TASK_ALIGNMENT",
+      "displayName": "Principle Error",
+      "definition": "Misapplies a rule, fails conditionality, or applies it in the wrong direction.",
+      "prescriptiveRule": "Match conditions before applying a rule and keep direction consistent.",
+      "defaultWeight": 2
+    },
+    {
+      "id": "LR_CORE_TASK_METHOD_FLAW_ERROR",
+      "familyId": "LR_FAM_TASK_ALIGNMENT",
+      "displayName": "Method/Flaw Error",
+      "definition": "Misidentifies the abstract structural maneuver or flaw type.",
+      "prescriptiveRule": "Name the reasoning move that fails, not the topic of the argument.",
+      "defaultWeight": 2
+    }
+  ],
+  "subTags": [
+    {
+      "id": "LR_SUB_SCOPE_ALIEN_ENTITY",
+      "parentCoreId": "LR_CORE_SCOPE_OUT_OF_SCOPE",
+      "familyId": "LR_FAM_SCOPE_RELEVANCE",
+      "displayName": "Alien Entity",
+      "description": "Introduces an entity, group, domain, or condition not present or licensed in the stimulus.",
+      "signalHints": ["new entity/group", "new domain", "new condition not in stimulus"]
+    },
+    {
+      "id": "LR_SUB_SCOPE_TIME_SHIFT",
+      "parentCoreId": "LR_CORE_SCOPE_OUT_OF_SCOPE",
+      "familyId": "LR_FAM_SCOPE_RELEVANCE",
+      "displayName": "Time Shift",
+      "description": "Shifts the timeframe (e.g., past to future) beyond what the stimulus supports.",
+      "signalHints": ["past→future", "future→past", "historical vs predictive shift"]
+    },
+
+    {
+      "id": "LR_SUB_FOCUS_WRONG_RELATIONSHIP",
+      "parentCoreId": "LR_CORE_SCOPE_WRONG_FOCUS",
+      "familyId": "LR_FAM_SCOPE_RELEVANCE",
+      "displayName": "Wrong Relationship",
+      "description": "Uses the right entities but evaluates the wrong relation (cause vs effect, comparison vs causation, means vs ends).",
+      "signalHints": ["wrong relation", "mis-targets linkage", "evaluates wrong issue"]
+    },
+    {
+      "id": "LR_SUB_FOCUS_SIDE_ISSUE",
+      "parentCoreId": "LR_CORE_SCOPE_WRONG_FOCUS",
+      "familyId": "LR_FAM_SCOPE_RELEVANCE",
+      "displayName": "Side Issue",
+      "description": "Addresses a secondary point rather than the issue the question is testing.",
+      "signalHints": ["side point", "secondary issue", "not the hinge"]
+    },
+
+    {
+      "id": "LR_SUB_NARROW_PARTIAL_CRITERION",
+      "parentCoreId": "LR_CORE_SCOPE_TOO_NARROW",
+      "familyId": "LR_FAM_SCOPE_RELEVANCE",
+      "displayName": "Partial Criterion",
+      "description": "Satisfies only part of what the question requires.",
+      "signalHints": ["addresses one element only", "partial coverage", "incomplete target"]
+    },
+    {
+      "id": "LR_SUB_NARROW_LOCAL_CASE",
+      "parentCoreId": "LR_CORE_SCOPE_TOO_NARROW",
+      "familyId": "LR_FAM_SCOPE_RELEVANCE",
+      "displayName": "Local Case Only",
+      "description": "Locks onto a specific instance when the target is broader.",
+      "signalHints": ["single case", "edge case", "too specific"]
+    },
+
+    {
+      "id": "LR_SUB_BROAD_DOMAIN_EXPANSION",
+      "parentCoreId": "LR_CORE_SCOPE_TOO_BROAD",
+      "familyId": "LR_FAM_SCOPE_RELEVANCE",
+      "displayName": "Domain Expansion",
+      "description": "Extends a localized claim to a broader domain than supported.",
+      "signalHints": ["extends domain", "adds broad population", "expands boundary"]
+    },
+    {
+      "id": "LR_SUB_BROAD_UNIVERSALIZES",
+      "parentCoreId": "LR_CORE_SCOPE_TOO_BROAD",
+      "familyId": "LR_FAM_SCOPE_RELEVANCE",
+      "displayName": "Universalizes",
+      "description": "Turns a limited claim into an all/always claim.",
+      "signalHints": ["all", "always", "never", "must", "only"]
+    },
+
+    {
+      "id": "LR_SUB_DISTORTION_EQUIVOCATION",
+      "parentCoreId": "LR_CORE_FIDELITY_DISTORTION",
+      "familyId": "LR_FAM_FIDELITY_STRENGTH",
+      "displayName": "Equivocation",
+      "description": "Shifts the meaning of a key term or definition mid-argument (term swapping).",
+      "signalHints": ["definition shift", "term meaning changes", "equivocation"]
+    },
+    {
+      "id": "LR_SUB_DISTORTION_QUALIFIER_SHIFT",
+      "parentCoreId": "LR_CORE_FIDELITY_DISTORTION",
+      "familyId": "LR_FAM_FIDELITY_STRENGTH",
+      "displayName": "Qualifier Shift",
+      "description": "Subtly changes qualifiers (frequency, degree, modality) without justification.",
+      "signalHints": ["subtle qualifier change", "degree shift", "modal shift"]
+    },
+
+    {
+      "id": "LR_SUB_STRONG_ABSOLUTE_LANGUAGE",
+      "parentCoreId": "LR_CORE_FIDELITY_TOO_STRONG",
+      "familyId": "LR_FAM_FIDELITY_STRENGTH",
+      "displayName": "Absolute Language",
+      "description": "Uses absolute or maximal modifiers beyond what is supported.",
+      "signalHints": ["all", "always", "never", "must", "only", "completely"]
+    },
+    {
+      "id": "LR_SUB_STRONG_PROBABILITY_UPGRADE",
+      "parentCoreId": "LR_CORE_FIDELITY_TOO_STRONG",
+      "familyId": "LR_FAM_FIDELITY_STRENGTH",
+      "displayName": "Probability Upgrade",
+      "description": "Upgrades probabilistic or qualified language into certainty (likely → certain).",
+      "signalHints": ["likely→certain", "qualified→unqualified", "probability upgrade"]
+    },
+
+    {
+      "id": "LR_SUB_WEAK_HEDGING",
+      "parentCoreId": "LR_CORE_FIDELITY_TOO_WEAK",
+      "familyId": "LR_FAM_FIDELITY_STRENGTH",
+      "displayName": "Hedging",
+      "description": "Uses overly tentative language that does not close the required logical gap.",
+      "signalHints": ["may", "might", "could", "sometimes", "possibly"]
+    },
+    {
+      "id": "LR_SUB_WEAK_PARTIAL_IMPACT",
+      "parentCoreId": "LR_CORE_FIDELITY_TOO_WEAK",
+      "familyId": "LR_FAM_FIDELITY_STRENGTH",
+      "displayName": "Partial Impact",
+      "description": "Provides only a partial strengthening/assumption closure, leaving the gap open.",
+      "signalHints": ["partial support", "doesn't close gap", "insufficient impact"]
+    },
+
+    {
+      "id": "LR_SUB_REVERSAL_EFFECT_DIRECTION",
+      "parentCoreId": "LR_CORE_FIDELITY_REVERSAL",
+      "familyId": "LR_FAM_FIDELITY_STRENGTH",
+      "displayName": "Effect Direction Reversal",
+      "description": "Flips the direction of support or causal/effect relationship.",
+      "signalHints": ["reverses direction", "cause/effect swapped", "support reversed"]
+    },
+    {
+      "id": "LR_SUB_REVERSAL_TEMPORAL",
+      "parentCoreId": "LR_CORE_FIDELITY_REVERSAL",
+      "familyId": "LR_FAM_FIDELITY_STRENGTH",
+      "displayName": "Temporal Reversal",
+      "description": "Flips the order of events or temporal sequence.",
+      "signalHints": ["before/after swapped", "sequence reversed", "temporal inversion"]
+    },
+
+    {
+      "id": "LR_SUB_LOGIC_NEC_AS_SUFF",
+      "parentCoreId": "LR_CORE_LOGIC_NECESSITY_SUFFICIENCY",
+      "familyId": "LR_FAM_FORMAL_LOGIC",
+      "displayName": "Necessary as Sufficient",
+      "description": "Treats a required condition as though it guarantees the outcome.",
+      "signalHints": ["requirement→guarantee", "nec as suff"]
+    },
+    {
+      "id": "LR_SUB_LOGIC_SUFF_AS_NEC",
+      "parentCoreId": "LR_CORE_LOGIC_NECESSITY_SUFFICIENCY",
+      "familyId": "LR_FAM_FORMAL_LOGIC",
+      "displayName": "Sufficient as Necessary",
+      "description": "Treats a sufficient condition as though it is required.",
+      "signalHints": ["guarantee→requirement", "suff as nec"]
+    },
+
+    {
+      "id": "LR_SUB_LOGIC_QUANTIFIER_LEAP",
+      "parentCoreId": "LR_CORE_LOGIC_QUANTIFIERS_SCOPE",
+      "familyId": "LR_FAM_FORMAL_LOGIC",
+      "displayName": "Quantifier Leap",
+      "description": "Shifts quantifier strength (some → most/all) or mishandles intersections.",
+      "signalHints": ["some→most/all", "quantifier leap", "intersection mishandled"]
+    },
+    {
+      "id": "LR_SUB_LOGIC_NEGATION_ERROR",
+      "parentCoreId": "LR_CORE_LOGIC_QUANTIFIERS_SCOPE",
+      "familyId": "LR_FAM_FORMAL_LOGIC",
+      "displayName": "Negation Error",
+      "description": "Improper negation or scope inversion.",
+      "signalHints": ["negation mishandled", "not (A and B) vs (not A) or (not B)"]
+    },
+
+    {
+      "id": "LR_SUB_LOGIC_FALSE_DILEMMA",
+      "parentCoreId": "LR_CORE_LOGIC_FALSE_CHOICE",
+      "familyId": "LR_FAM_FORMAL_LOGIC",
+      "displayName": "False Dilemma",
+      "description": "Treats only two options as possible when others may exist.",
+      "signalHints": ["either/or", "only two options", "false dichotomy"]
+    },
+    {
+      "id": "LR_SUB_LOGIC_EXCLUDES_COEXISTENCE",
+      "parentCoreId": "LR_CORE_LOGIC_FALSE_CHOICE",
+      "familyId": "LR_FAM_FORMAL_LOGIC",
+      "displayName": "Excludes Coexistence",
+      "description": "Treats two states as mutually exclusive when they can co-occur.",
+      "signalHints": ["cannot both", "excludes coexistence", "mutual exclusivity assumed"]
+    },
+
+    {
+      "id": "LR_SUB_LOGIC_CHAIN_BREAK",
+      "parentCoreId": "LR_CORE_LOGIC_CONDITIONAL_CHAIN",
+      "familyId": "LR_FAM_FORMAL_LOGIC",
+      "displayName": "Chain Break",
+      "description": "Breaks multi-step conditional linking or fails to connect steps properly.",
+      "signalHints": ["chain incomplete", "link missing", "conditional linkage broken"]
+    },
+    {
+      "id": "LR_SUB_LOGIC_BAD_CONTRAPOSITIVE",
+      "parentCoreId": "LR_CORE_LOGIC_CONDITIONAL_CHAIN",
+      "familyId": "LR_FAM_FORMAL_LOGIC",
+      "displayName": "Bad Contrapositive",
+      "description": "Executes an invalid contrapositive or reverses/negates incorrectly.",
+      "signalHints": ["invalid contrapositive", "mistaken reversal", "mistaken negation"]
+    },
+
+    {
+      "id": "LR_SUB_CAUSAL_FROM_ASSOCIATION",
+      "parentCoreId": "LR_CORE_CAUSAL_CORRELATION",
+      "familyId": "LR_FAM_CAUSAL_DIAGNOSTICS",
+      "displayName": "Causal Leap from Association",
+      "description": "Infers causation from correlation or co-occurrence.",
+      "signalHints": ["correlation→causation", "association treated as cause"]
+    },
+    {
+      "id": "LR_SUB_CAUSAL_IGNORES_BASE_RATE",
+      "parentCoreId": "LR_CORE_CAUSAL_CORRELATION",
+      "familyId": "LR_FAM_CAUSAL_DIAGNOSTICS",
+      "displayName": "Ignores Base Rate",
+      "description": "Overlooks background likelihoods or base rates.",
+      "signalHints": ["base rate neglect", "ignores background probability"]
+    },
+
+    {
+      "id": "LR_SUB_CAUSAL_ALT_CAUSE_MISSED",
+      "parentCoreId": "LR_CORE_CAUSAL_ALTERNATIVE",
+      "familyId": "LR_FAM_CAUSAL_DIAGNOSTICS",
+      "displayName": "Alternative Cause Missed",
+      "description": "Fails to consider a plausible alternative cause for the outcome.",
+      "signalHints": ["alternative explanation", "third cause not considered"]
+    },
+    {
+      "id": "LR_SUB_CAUSAL_CONFOUNDER_MISSED",
+      "parentCoreId": "LR_CORE_CAUSAL_ALTERNATIVE",
+      "familyId": "LR_FAM_CAUSAL_DIAGNOSTICS",
+      "displayName": "Confounder Missed",
+      "description": "Fails to consider a confounding factor explaining both variables.",
+      "signalHints": ["confounder", "third variable", "common cause ignored"]
+    },
+
+    {
+      "id": "LR_SUB_CAUSAL_REVERSED_ARROW",
+      "parentCoreId": "LR_CORE_CAUSAL_REVERSE",
+      "familyId": "LR_FAM_CAUSAL_DIAGNOSTICS",
+      "displayName": "Reversed Arrow",
+      "description": "Reverses the causal direction (effect treated as cause).",
+      "signalHints": ["reverse causality", "direction reversed"]
+    },
+    {
+      "id": "LR_SUB_CAUSAL_IGNORES_FEEDBACK",
+      "parentCoreId": "LR_CORE_CAUSAL_REVERSE",
+      "familyId": "LR_FAM_CAUSAL_DIAGNOSTICS",
+      "displayName": "Ignores Feedback Loop",
+      "description": "Ignores cyclical feedback loops between variables.",
+      "signalHints": ["feedback loop", "cyclical causation ignored"]
+    },
+
+    {
+      "id": "LR_SUB_CAUSAL_ASSUMED_MECHANISM",
+      "parentCoreId": "LR_CORE_CAUSAL_MECHANISM",
+      "familyId": "LR_FAM_CAUSAL_DIAGNOSTICS",
+      "displayName": "Assumed Mechanism",
+      "description": "Assumes a bridge from cause to effect without evidence.",
+      "signalHints": ["mechanism assumed", "bridge not supported"]
+    },
+    {
+      "id": "LR_SUB_CAUSAL_MISSING_INTERMEDIATE",
+      "parentCoreId": "LR_CORE_CAUSAL_MECHANISM",
+      "familyId": "LR_FAM_CAUSAL_DIAGNOSTICS",
+      "displayName": "Missing Intermediate Step",
+      "description": "Leaves out intermediate steps needed for the causal story to work.",
+      "signalHints": ["missing step", "intermediate link absent"]
+    },
+
+    {
+      "id": "LR_SUB_ROLE_CONCLUSION_MISLOCATED",
+      "parentCoreId": "LR_CORE_ROLE_PREMISE_CONCLUSION",
+      "familyId": "LR_FAM_ARGUMENT_ROLES",
+      "displayName": "Conclusion Mislocated",
+      "description": "Identifies the wrong main claim or mistakes an intermediate conclusion for the main conclusion.",
+      "signalHints": ["main conclusion misread", "intermediate as main"]
+    },
+    {
+      "id": "LR_SUB_ROLE_SUPPORT_AS_CLAIM",
+      "parentCoreId": "LR_CORE_ROLE_PREMISE_CONCLUSION",
+      "familyId": "LR_FAM_ARGUMENT_ROLES",
+      "displayName": "Support as Claim",
+      "description": "Treats evidence as though it is the claim being proven.",
+      "signalHints": ["premise treated as conclusion", "support misclassified"]
+    },
+
+    {
+      "id": "LR_SUB_ROLE_IRRELEVANT_EVIDENCE",
+      "parentCoreId": "LR_CORE_ROLE_SUPPORT_MISMATCH",
+      "familyId": "LR_FAM_ARGUMENT_ROLES",
+      "displayName": "Irrelevant Evidence",
+      "description": "Evidence does not connect to the claim being supported.",
+      "signalHints": ["irrelevant support", "doesn't bear on conclusion"]
+    },
+    {
+      "id": "LR_SUB_ROLE_AD_HOMINEM_APPEAL",
+      "parentCoreId": "LR_CORE_ROLE_SUPPORT_MISMATCH",
+      "familyId": "LR_FAM_ARGUMENT_ROLES",
+      "displayName": "Ad Hominem / Source Attack",
+      "description": "Attacks the source rather than engaging the argument’s content.",
+      "signalHints": ["source attack", "ad hominem"]
+    },
+
+    {
+      "id": "LR_SUB_ROLE_UNREPRESENTATIVE_SAMPLE",
+      "parentCoreId": "LR_CORE_ROLE_GENERALIZATION_SAMPLE",
+      "familyId": "LR_FAM_ARGUMENT_ROLES",
+      "displayName": "Unrepresentative Sample",
+      "description": "Draws a general conclusion from a biased or unrepresentative sample.",
+      "signalHints": ["biased sample", "unrepresentative", "sample→population leap"]
+    },
+    {
+      "id": "LR_SUB_ROLE_PART_WHOLE_CONFUSION",
+      "parentCoreId": "LR_CORE_ROLE_GENERALIZATION_SAMPLE",
+      "familyId": "LR_FAM_ARGUMENT_ROLES",
+      "displayName": "Part-Whole Confusion",
+      "description": "Infers properties of the whole from a part or properties of a part from the whole.",
+      "signalHints": ["part-to-whole", "whole-to-part", "composition/division style move"]
+    },
+
+    {
+      "id": "LR_SUB_ROLE_BAD_COMPARATOR",
+      "parentCoreId": "LR_CORE_ROLE_COMPARISON_BASELINE",
+      "familyId": "LR_FAM_ARGUMENT_ROLES",
+      "displayName": "Bad Comparator",
+      "description": "Uses an invalid analogy or incomparable reference class.",
+      "signalHints": ["inapplicable analogy", "wrong reference class", "bad comparator"]
+    },
+    {
+      "id": "LR_SUB_ROLE_SHIFTING_BASELINE",
+      "parentCoreId": "LR_CORE_ROLE_COMPARISON_BASELINE",
+      "familyId": "LR_FAM_ARGUMENT_ROLES",
+      "displayName": "Shifting Baseline",
+      "description": "Changes the baseline mid-argument, distorting the comparison.",
+      "signalHints": ["baseline shifts", "moving benchmark"]
+    },
+
+    {
+      "id": "LR_SUB_TASK_MOVES_WRONG_LEVER",
+      "parentCoreId": "LR_CORE_TASK_IMPACT_MISFIT",
+      "familyId": "LR_FAM_TASK_ALIGNMENT",
+      "displayName": "Moves Wrong Lever",
+      "description": "Affects a side premise or irrelevant factor instead of what would move the task outcome.",
+      "signalHints": ["side premise only", "wrong hinge", "irrelevant lever"]
+    },
+    {
+      "id": "LR_SUB_TASK_DEEPENS_PARADOX",
+      "parentCoreId": "LR_CORE_TASK_IMPACT_MISFIT",
+      "familyId": "LR_FAM_TASK_ALIGNMENT",
+      "displayName": "Deepens Paradox",
+      "description": "In paradox/resolution tasks, intensifies the tension instead of resolving it.",
+      "signalHints": ["worsens paradox", "deepens inconsistency"]
+    },
+
+    {
+      "id": "LR_SUB_TASK_ASSUMES_SIDE_FACT",
+      "parentCoreId": "LR_CORE_TASK_ASSUMPTION_MISFIT",
+      "familyId": "LR_FAM_TASK_ALIGNMENT",
+      "displayName": "Assumes Side Fact",
+      "description": "Selects a plausible real-world assumption that is not logically required.",
+      "signalHints": ["plausible but not required", "real-world assumption"]
+    },
+    {
+      "id": "LR_SUB_TASK_MISSES_REQUIRED_GAP",
+      "parentCoreId": "LR_CORE_TASK_ASSUMPTION_MISFIT",
+      "familyId": "LR_FAM_TASK_ALIGNMENT",
+      "displayName": "Misses Required Gap",
+      "description": "Fails to target the logically required gap the argument depends on.",
+      "signalHints": ["required gap missed", "assumption not necessary"]
+    },
+
+    {
+      "id": "LR_SUB_TASK_PRINCIPLE_CONDITIONS_UNMET",
+      "parentCoreId": "LR_CORE_TASK_PRINCIPLE_ERROR",
+      "familyId": "LR_FAM_TASK_ALIGNMENT",
+      "displayName": "Principle Conditions Unmet",
+      "description": "Applies a principle when the triggering conditions are not satisfied.",
+      "signalHints": ["conditions not met", "rule mis-triggered"]
+    },
+    {
+      "id": "LR_SUB_TASK_PRINCIPLE_DIRECTION_SWAP",
+      "parentCoreId": "LR_CORE_TASK_PRINCIPLE_ERROR",
+      "familyId": "LR_FAM_TASK_ALIGNMENT",
+      "displayName": "Principle Direction Swap",
+      "description": "Applies a rule in the wrong direction or reverses conditionality.",
+      "signalHints": ["direction swapped", "conditionality reversed"]
+    },
+
+    {
+      "id": "LR_SUB_TASK_FLAW_MISLABELED",
+      "parentCoreId": "LR_CORE_TASK_METHOD_FLAW_ERROR",
+      "familyId": "LR_FAM_TASK_ALIGNMENT",
+      "displayName": "Flaw Mis-labeled",
+      "description": "Selects an incorrect flaw category for the argument’s structure.",
+      "signalHints": ["wrong flaw label", "misclassified flaw type"]
+    },
+    {
+      "id": "LR_SUB_TASK_METHOD_MISREAD",
+      "parentCoreId": "LR_CORE_TASK_METHOD_FLAW_ERROR",
+      "familyId": "LR_FAM_TASK_ALIGNMENT",
+      "displayName": "Method Misread",
+      "description": "Misidentifies the abstract reasoning maneuver being used.",
+      "signalHints": ["method misunderstood", "structural maneuver misread"]
+    }
+  ]
+}

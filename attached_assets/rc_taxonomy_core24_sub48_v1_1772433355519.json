@@ -1,0 +1,645 @@
+{
+  "schemaVersion": "1.0",
+  "taxonomyVersion": "rc_core24_sub48_v1",
+  "sectionType": "RC",
+  "families": [
+    {
+      "id": "RC_FAM_PASSAGE_REPRESENTATION",
+      "displayName": "Passage Representation",
+      "description": "Macro"
+    },
+    {
+      "id": "RC_FAM_DETAIL_DISCIPLINE",
+      "displayName": "Detail Discipline",
+      "description": "Micro/Local"
+    },
+    {
+      "id": "RC_FAM_INFERENCE_CONTROL",
+      "displayName": "Inference Control",
+      "description": "The Gray Area"
+    },
+    {
+      "id": "RC_FAM_QUESTION_TASK_FIT",
+      "displayName": "Question Task Fit",
+      "description": "Prompt Alignment"
+    },
+    {
+      "id": "RC_FAM_COMPARATIVE_PASSAGES",
+      "displayName": "Comparative Passages",
+      "description": "Dual"
+    },
+    {
+      "id": "RC_FAM_ANSWER_CHOICE_DISCIPLINE",
+      "displayName": "Answer Choice Discipline",
+      "description": "Processing"
+    }
+  ],
+  "coreTags": [
+    {
+      "id": "RC_CORE_MAIN_POINT_MISREAD",
+      "familyId": "RC_FAM_PASSAGE_REPRESENTATION",
+      "displayName": "Main Point Misread",
+      "definition": "Misses the central claim or primary synthesis of the passage.",
+      "prescriptiveRule": "State the passage’s point in one sentence before answering.",
+      "defaultWeight": 3
+    },
+    {
+      "id": "RC_CORE_PASSAGE_STRUCTURE_MISREAD",
+      "familyId": "RC_FAM_PASSAGE_REPRESENTATION",
+      "displayName": "Structure Misread",
+      "definition": "Misinterprets how paragraphs function together (e.g., seeing contrast where there is continuation).",
+      "prescriptiveRule": "Label each paragraph’s role and how it connects to the prior paragraph.",
+      "defaultWeight": 3
+    },
+    {
+      "id": "RC_CORE_VIEWPOINT_CONFUSION",
+      "familyId": "RC_FAM_PASSAGE_REPRESENTATION",
+      "displayName": "Viewpoint Confusion",
+      "definition": "Attributes the views of critics, specific groups, or previous eras to the author.",
+      "prescriptiveRule": "Track speaker labels: author vs others, then match the question’s target voice.",
+      "defaultWeight": 3
+    },
+    {
+      "id": "RC_CORE_TONE_ATTITUDE_ERROR",
+      "familyId": "RC_FAM_PASSAGE_REPRESENTATION",
+      "displayName": "Tone/Attitude Error",
+      "definition": "Projects emotional valence or extreme certainty where the author is neutral or qualified.",
+      "prescriptiveRule": "Use explicit tone evidence words and keep certainty calibrated.",
+      "defaultWeight": 2
+    },
+
+    {
+      "id": "RC_CORE_DETAIL_WRONG",
+      "familyId": "RC_FAM_DETAIL_DISCIPLINE",
+      "displayName": "Detail Wrong",
+      "definition": "Directly contradicts a stated fact or textually explicit detail.",
+      "prescriptiveRule": "Verify the choice against a concrete local paraphrase before selecting.",
+      "defaultWeight": 3
+    },
+    {
+      "id": "RC_CORE_DETAIL_NOT_SUPPORTED",
+      "familyId": "RC_FAM_DETAIL_DISCIPLINE",
+      "displayName": "Detail Not Supported",
+      "definition": "Imports outside knowledge or invents details not present in the text.",
+      "prescriptiveRule": "Reject any detail that is not licensed by the passage.",
+      "defaultWeight": 3
+    },
+    {
+      "id": "RC_CORE_DETAIL_TOO_NARROW",
+      "familyId": "RC_FAM_DETAIL_DISCIPLINE",
+      "displayName": "Detail Too Narrow",
+      "definition": "True to the text, but addresses only a fraction of what the specific question stem asked.",
+      "prescriptiveRule": "Match the question’s scope, not just a true local detail.",
+      "defaultWeight": 2
+    },
+    {
+      "id": "RC_CORE_DETAIL_TOO_BROAD",
+      "familyId": "RC_FAM_DETAIL_DISCIPLINE",
+      "displayName": "Detail Too Broad",
+      "definition": "Takes a stated detail and generalizes it beyond the text’s boundaries.",
+      "prescriptiveRule": "Keep claims within the passage’s boundaries and timeframe.",
+      "defaultWeight": 2
+    },
+
+    {
+      "id": "RC_CORE_INFERENCE_TOO_STRONG",
+      "familyId": "RC_FAM_INFERENCE_CONTROL",
+      "displayName": "Inference Too Strong",
+      "definition": "Draws an absolute or definitive conclusion from suggestive text.",
+      "prescriptiveRule": "Prefer modest inferences and avoid upgrading certainty.",
+      "defaultWeight": 3
+    },
+    {
+      "id": "RC_CORE_INFERENCE_UNLICENSED_PROJECTION",
+      "familyId": "RC_FAM_INFERENCE_CONTROL",
+      "displayName": "Unlicensed Projection",
+      "definition": "Assumes current trends continue into the future or applies a rule to a completely unmentioned group.",
+      "prescriptiveRule": "Do not project beyond what is stated or implied for the same domain and group.",
+      "defaultWeight": 3
+    },
+    {
+      "id": "RC_CORE_INFERENCE_WRONG_BRIDGE",
+      "familyId": "RC_FAM_INFERENCE_CONTROL",
+      "displayName": "Wrong Bridge",
+      "definition": "Connects two valid ideas using an unsupported underlying assumption.",
+      "prescriptiveRule": "Name the missing link; if it is not supported, reject the bridge.",
+      "defaultWeight": 3
+    },
+    {
+      "id": "RC_CORE_CAUSAL_TEMPORAL_ERROR",
+      "familyId": "RC_FAM_INFERENCE_CONTROL",
+      "displayName": "Causal/Temporal Error",
+      "definition": "Confuses a timeline (X happened after Y) with causation (X caused Y) in the narrative.",
+      "prescriptiveRule": "Separate sequence from cause unless the passage licenses causation.",
+      "defaultWeight": 2
+    },
+
+    {
+      "id": "RC_CORE_TASK_FUNCTION_MISREAD",
+      "familyId": "RC_FAM_QUESTION_TASK_FIT",
+      "displayName": "Function Misread",
+      "definition": "Answers what a specific line says rather than why the author placed it there.",
+      "prescriptiveRule": "Answer what the line does, not what it says.",
+      "defaultWeight": 3
+    },
+    {
+      "id": "RC_CORE_TASK_PURPOSE_METHOD_MISREAD",
+      "familyId": "RC_FAM_QUESTION_TASK_FIT",
+      "displayName": "Purpose/Method Misread",
+      "definition": "Mischaracterizes the overarching argumentative strategy.",
+      "prescriptiveRule": "Identify the author’s method and evidence type before selecting.",
+      "defaultWeight": 3
+    },
+    {
+      "id": "RC_CORE_TASK_EXCEPT_LEAST_MISREAD",
+      "familyId": "RC_FAM_QUESTION_TASK_FIT",
+      "displayName": "EXCEPT/LEAST Misread",
+      "definition": "Polarity error; forgets to invert the search criteria for EXCEPT or LEAST questions.",
+      "prescriptiveRule": "Invert the criterion and confirm by eliminating the true statements first.",
+      "defaultWeight": 2
+    },
+    {
+      "id": "RC_CORE_TASK_REFERENCE_MISREAD",
+      "familyId": "RC_FAM_QUESTION_TASK_FIT",
+      "displayName": "Reference Misread",
+      "definition": "Misinterprets what a specific contextual pronoun or phrase refers back to.",
+      "prescriptiveRule": "Substitute the referent in context and re-read locally.",
+      "defaultWeight": 2
+    },
+
+    {
+      "id": "RC_CORE_COMPARISON_ALIGNMENT_ERROR",
+      "familyId": "RC_FAM_COMPARATIVE_PASSAGES",
+      "displayName": "Alignment Error",
+      "definition": "Misstates the core agreement or disagreement between Passage A and B.",
+      "prescriptiveRule": "Compare claims, not topics, then mark agreement/disagreement explicitly.",
+      "defaultWeight": 3
+    },
+    {
+      "id": "RC_CORE_COMPARISON_SCOPE_MISMATCH",
+      "familyId": "RC_FAM_COMPARATIVE_PASSAGES",
+      "displayName": "Scope Mismatch",
+      "definition": "Compares the passages at incompatible levels of abstraction.",
+      "prescriptiveRule": "Match the level of generality across passages before comparing.",
+      "defaultWeight": 2
+    },
+    {
+      "id": "RC_CORE_COMPARISON_VIEWPOINT_SWAP",
+      "familyId": "RC_FAM_COMPARATIVE_PASSAGES",
+      "displayName": "Viewpoint Swap",
+      "definition": "Attributes Passage A’s specific viewpoint or tone to Passage B, or vice versa.",
+      "prescriptiveRule": "Keep a two-column map and do not cross-attribute viewpoints.",
+      "defaultWeight": 3
+    },
+    {
+      "id": "RC_CORE_COMPARISON_METHOD_SWAP",
+      "familyId": "RC_FAM_COMPARATIVE_PASSAGES",
+      "displayName": "Method Swap",
+      "definition": "Confuses the specific types of evidence or structures used by each passage.",
+      "prescriptiveRule": "Track how each passage argues and what evidence it uses.",
+      "defaultWeight": 2
+    },
+
+    {
+      "id": "RC_CORE_ANSWER_TRAP_LANGUAGE",
+      "familyId": "RC_FAM_ANSWER_CHOICE_DISCIPLINE",
+      "displayName": "Trap Language",
+      "definition": "Automatically drawn to (or ignores the danger of) extreme, absolute, or overly vague words.",
+      "prescriptiveRule": "Scan modifiers first and distrust extremes and weasel words.",
+      "defaultWeight": 2
+    },
+    {
+      "id": "RC_CORE_ANSWER_HALF_RIGHT",
+      "familyId": "RC_FAM_ANSWER_CHOICE_DISCIPLINE",
+      "displayName": "Half Right",
+      "definition": "Falls for confirmation bias; reads the correct first half and ignores the fatal flaw in the second half.",
+      "prescriptiveRule": "Read to the end and re-check the fatal modifier or clause.",
+      "defaultWeight": 3
+    },
+    {
+      "id": "RC_CORE_ANSWER_REVERSED",
+      "familyId": "RC_FAM_ANSWER_CHOICE_DISCIPLINE",
+      "displayName": "Reversed",
+      "definition": "Selects a choice that perfectly states the exact opposite of the passage’s reality.",
+      "prescriptiveRule": "Check direction and polarity against your local paraphrase.",
+      "defaultWeight": 3
+    },
+    {
+      "id": "RC_CORE_ANSWER_WRONG_LEVEL",
+      "familyId": "RC_FAM_ANSWER_CHOICE_DISCIPLINE",
+      "displayName": "Wrong Level",
+      "definition": "Selects an answer that shifts categories (e.g., provides a specific example when a general principle was requested).",
+      "prescriptiveRule": "Match the abstraction level the question demands.",
+      "defaultWeight": 2
+    }
+  ],
+  "subTags": [
+    {
+      "id": "RC_SUB_MACRO_POINT_TOO_NARROW",
+      "parentCoreId": "RC_CORE_MAIN_POINT_MISREAD",
+      "familyId": "RC_FAM_PASSAGE_REPRESENTATION",
+      "displayName": "Point Too Narrow",
+      "description": "Captures a true but partial slice of the main point.",
+      "signalHints": ["partial main point", "true detail framed as main point"]
+    },
+    {
+      "id": "RC_SUB_MACRO_POINT_TOO_BROAD",
+      "parentCoreId": "RC_CORE_MAIN_POINT_MISREAD",
+      "familyId": "RC_FAM_PASSAGE_REPRESENTATION",
+      "displayName": "Point Too Broad",
+      "description": "Generalizes the main point beyond the passage’s synthesis.",
+      "signalHints": ["over-generalizes", "adds scope not supported"]
+    },
+
+    {
+      "id": "RC_SUB_MACRO_PARAGRAPH_ROLE_SWAP",
+      "parentCoreId": "RC_CORE_PASSAGE_STRUCTURE_MISREAD",
+      "familyId": "RC_FAM_PASSAGE_REPRESENTATION",
+      "displayName": "Paragraph Role Swap",
+      "description": "Misreads a paragraph’s function (e.g., treats a limitation as support).",
+      "signalHints": ["role misread", "function swap"]
+    },
+    {
+      "id": "RC_SUB_MACRO_SUPPORT_VS_CONTRAST",
+      "parentCoreId": "RC_CORE_PASSAGE_STRUCTURE_MISREAD",
+      "familyId": "RC_FAM_PASSAGE_REPRESENTATION",
+      "displayName": "Support vs Contrast Confusion",
+      "description": "Sees contrast where there is continuation or support, or vice versa.",
+      "signalHints": ["contrast vs continuation", "support vs rebuttal confusion"]
+    },
+
+    {
+      "id": "RC_SUB_MACRO_AUTHOR_VS_CRITIC",
+      "parentCoreId": "RC_CORE_VIEWPOINT_CONFUSION",
+      "familyId": "RC_FAM_PASSAGE_REPRESENTATION",
+      "displayName": "Author vs Critic",
+      "description": "Attributes a critic’s view to the author (or the reverse).",
+      "signalHints": ["author vs critics", "reported view mistaken as author view"]
+    },
+    {
+      "id": "RC_SUB_MACRO_SPEAKER_BLURRING",
+      "parentCoreId": "RC_CORE_VIEWPOINT_CONFUSION",
+      "familyId": "RC_FAM_PASSAGE_REPRESENTATION",
+      "displayName": "Speaker Blurring",
+      "description": "Blurs which group, era, or viewpoint is speaking at a given moment.",
+      "signalHints": ["speaker unlabeled", "group attribution error"]
+    },
+
+    {
+      "id": "RC_SUB_MACRO_TONE_OVERREADS_CERTAINTY",
+      "parentCoreId": "RC_CORE_TONE_ATTITUDE_ERROR",
+      "familyId": "RC_FAM_PASSAGE_REPRESENTATION",
+      "displayName": "Overreads Certainty",
+      "description": "Projects certainty where the author is qualified or tentative.",
+      "signalHints": ["qualified→certain", "neutral→strong"]
+    },
+    {
+      "id": "RC_SUB_MACRO_TONE_VALENCE_ERROR",
+      "parentCoreId": "RC_CORE_TONE_ATTITUDE_ERROR",
+      "familyId": "RC_FAM_PASSAGE_REPRESENTATION",
+      "displayName": "Valence Error",
+      "description": "Flips positive/negative evaluation or misreads attitude direction.",
+      "signalHints": ["positive/negative flip", "approval vs disapproval misread"]
+    },
+
+    {
+      "id": "RC_SUB_LOCAL_CONTRADICTS_TEXT",
+      "parentCoreId": "RC_CORE_DETAIL_WRONG",
+      "familyId": "RC_FAM_DETAIL_DISCIPLINE",
+      "displayName": "Contradicts Text",
+      "description": "Directly contradicts an explicit statement in the passage.",
+      "signalHints": ["direct contradiction", "opposite of stated detail"]
+    },
+    {
+      "id": "RC_SUB_LOCAL_WRONG_ENTITY_ATTRIBUTION",
+      "parentCoreId": "RC_CORE_DETAIL_WRONG",
+      "familyId": "RC_FAM_DETAIL_DISCIPLINE",
+      "displayName": "Wrong Entity Attribution",
+      "description": "Assigns an action, belief, or property to the wrong subject in the passage.",
+      "signalHints": ["wrong entity", "misattributed claim"]
+    },
+
+    {
+      "id": "RC_SUB_LOCAL_IMPORTS_OUTSIDE_FACT",
+      "parentCoreId": "RC_CORE_DETAIL_NOT_SUPPORTED",
+      "familyId": "RC_FAM_DETAIL_DISCIPLINE",
+      "displayName": "Imports Outside Fact",
+      "description": "Uses outside knowledge not provided by the passage.",
+      "signalHints": ["outside knowledge", "external fact"]
+    },
+    {
+      "id": "RC_SUB_LOCAL_FABRICATED_DETAIL",
+      "parentCoreId": "RC_CORE_DETAIL_NOT_SUPPORTED",
+      "familyId": "RC_FAM_DETAIL_DISCIPLINE",
+      "displayName": "Fabricated Detail",
+      "description": "Invents a detail that is not present in the passage.",
+      "signalHints": ["invented detail", "not stated"]
+    },
+
+    {
+      "id": "RC_SUB_LOCAL_NARROW_FOR_PROMPT",
+      "parentCoreId": "RC_CORE_DETAIL_TOO_NARROW",
+      "familyId": "RC_FAM_DETAIL_DISCIPLINE",
+      "displayName": "Too Narrow for Prompt",
+      "description": "Addresses only a fraction of what the question stem asks.",
+      "signalHints": ["partial answer", "misses part of prompt"]
+    },
+    {
+      "id": "RC_SUB_LOCAL_ANSWERS_DIFFERENT_QUESTION",
+      "parentCoreId": "RC_CORE_DETAIL_TOO_NARROW",
+      "familyId": "RC_FAM_DETAIL_DISCIPLINE",
+      "displayName": "Answers Different Question",
+      "description": "Is text-true but responds to a different question than the one asked.",
+      "signalHints": ["different question", "stem mismatch"]
+    },
+
+    {
+      "id": "RC_SUB_LOCAL_OVERGENERALIZES_DETAIL",
+      "parentCoreId": "RC_CORE_DETAIL_TOO_BROAD",
+      "familyId": "RC_FAM_DETAIL_DISCIPLINE",
+      "displayName": "Overgeneralizes Detail",
+      "description": "Generalizes a stated detail beyond its stated limits.",
+      "signalHints": ["detail→general rule", "overreach from micro"]
+    },
+    {
+      "id": "RC_SUB_LOCAL_EXPANDS_TIMELINE",
+      "parentCoreId": "RC_CORE_DETAIL_TOO_BROAD",
+      "familyId": "RC_FAM_DETAIL_DISCIPLINE",
+      "displayName": "Expands Timeline",
+      "description": "Extends a time-bounded statement beyond the passage’s timeframe.",
+      "signalHints": ["timeline expansion", "time overreach"]
+    },
+
+    {
+      "id": "RC_SUB_INF_ABSOLUTE_CONCLUSION",
+      "parentCoreId": "RC_CORE_INFERENCE_TOO_STRONG",
+      "familyId": "RC_FAM_INFERENCE_CONTROL",
+      "displayName": "Absolute Conclusion",
+      "description": "Turns suggestive evidence into a definitive claim.",
+      "signalHints": ["must/always/never", "definitive inference"]
+    },
+    {
+      "id": "RC_SUB_INF_EXAGGERATES_DEGREE",
+      "parentCoreId": "RC_CORE_INFERENCE_TOO_STRONG",
+      "familyId": "RC_FAM_INFERENCE_CONTROL",
+      "displayName": "Exaggerates Degree",
+      "description": "Inflates the intensity or magnitude of what is implied.",
+      "signalHints": ["degree exaggerated", "stronger than implied"]
+    },
+
+    {
+      "id": "RC_SUB_INF_FUTURE_PROJECTION",
+      "parentCoreId": "RC_CORE_INFERENCE_UNLICENSED_PROJECTION",
+      "familyId": "RC_FAM_INFERENCE_CONTROL",
+      "displayName": "Future Projection",
+      "description": "Assumes current trends continue into the future without support.",
+      "signalHints": ["trend continues", "future extrapolation"]
+    },
+    {
+      "id": "RC_SUB_INF_UNMENTIONED_GROUP_PROJECTION",
+      "parentCoreId": "RC_CORE_INFERENCE_UNLICENSED_PROJECTION",
+      "familyId": "RC_FAM_INFERENCE_CONTROL",
+      "displayName": "Unmentioned Group Projection",
+      "description": "Applies a passage rule or claim to a completely unmentioned group.",
+      "signalHints": ["new group", "unmentioned population"]
+    },
+
+    {
+      "id": "RC_SUB_INF_UNSTATED_BRIDGE",
+      "parentCoreId": "RC_CORE_INFERENCE_WRONG_BRIDGE",
+      "familyId": "RC_FAM_INFERENCE_CONTROL",
+      "displayName": "Unstated Bridge",
+      "description": "Adds an unstated assumption connecting two ideas.",
+      "signalHints": ["missing link", "unstated assumption"]
+    },
+    {
+      "id": "RC_SUB_INF_FALSE_EQUIVALENCE",
+      "parentCoreId": "RC_CORE_INFERENCE_WRONG_BRIDGE",
+      "familyId": "RC_FAM_INFERENCE_CONTROL",
+      "displayName": "False Equivalence",
+      "description": "Treats two concepts as equivalent without passage support.",
+      "signalHints": ["false equivalence", "equates distinct ideas"]
+    },
+
+    {
+      "id": "RC_SUB_INF_SEQUENCE_AS_CAUSE",
+      "parentCoreId": "RC_CORE_CAUSAL_TEMPORAL_ERROR",
+      "familyId": "RC_FAM_INFERENCE_CONTROL",
+      "displayName": "Sequence as Cause",
+      "description": "Treats \"after\" as \"because\" in the narrative.",
+      "signalHints": ["post hoc", "sequence→cause"]
+    },
+    {
+      "id": "RC_SUB_INF_CORRELATION_LEAP",
+      "parentCoreId": "RC_CORE_CAUSAL_TEMPORAL_ERROR",
+      "familyId": "RC_FAM_INFERENCE_CONTROL",
+      "displayName": "Correlation Leap",
+      "description": "Infers causation from co-occurrence described in the passage.",
+      "signalHints": ["association→cause", "correlation leap"]
+    },
+
+    {
+      "id": "RC_SUB_TASK_SAYS_VS_DOES",
+      "parentCoreId": "RC_CORE_TASK_FUNCTION_MISREAD",
+      "familyId": "RC_FAM_QUESTION_TASK_FIT",
+      "displayName": "Says vs Does",
+      "description": "Answers content instead of function.",
+      "signalHints": ["content not function", "says vs does"]
+    },
+    {
+      "id": "RC_SUB_TASK_LOCAL_PURPOSE_MISSED",
+      "parentCoreId": "RC_CORE_TASK_FUNCTION_MISREAD",
+      "familyId": "RC_FAM_QUESTION_TASK_FIT",
+      "displayName": "Local Purpose Missed",
+      "description": "Misses why the author included a specific line or example.",
+      "signalHints": ["purpose missed", "role of example misread"]
+    },
+
+    {
+      "id": "RC_SUB_TASK_METHOD_MISCHARACTERIZED",
+      "parentCoreId": "RC_CORE_TASK_PURPOSE_METHOD_MISREAD",
+      "familyId": "RC_FAM_QUESTION_TASK_FIT",
+      "displayName": "Method Mischaracterized",
+      "description": "Misstates the author’s strategy (e.g., critique, synthesis, proposal).",
+      "signalHints": ["method misread", "strategy mislabeled"]
+    },
+    {
+      "id": "RC_SUB_TASK_EVIDENCE_TYPE_MISREAD",
+      "parentCoreId": "RC_CORE_TASK_PURPOSE_METHOD_MISREAD",
+      "familyId": "RC_FAM_QUESTION_TASK_FIT",
+      "displayName": "Evidence Type Misread",
+      "description": "Confuses evidence types (example, study, analogy, definition, historical reference).",
+      "signalHints": ["evidence type confusion", "example vs principle mix-up"]
+    },
+
+    {
+      "id": "RC_SUB_TASK_POLARITY_FORGOTTEN",
+      "parentCoreId": "RC_CORE_TASK_EXCEPT_LEAST_MISREAD",
+      "familyId": "RC_FAM_QUESTION_TASK_FIT",
+      "displayName": "Polarity Forgotten",
+      "description": "Fails to invert the search criterion for EXCEPT/LEAST.",
+      "signalHints": ["didn't invert", "polarity error"]
+    },
+    {
+      "id": "RC_SUB_TASK_MOST_LEAST_FLIP",
+      "parentCoreId": "RC_CORE_TASK_EXCEPT_LEAST_MISREAD",
+      "familyId": "RC_FAM_QUESTION_TASK_FIT",
+      "displayName": "MOST/LEAST Flip",
+      "description": "Confuses MOST with LEAST (or vice versa).",
+      "signalHints": ["most vs least flip", "comparative inversion"]
+    },
+
+    {
+      "id": "RC_SUB_TASK_PRONOUN_REFERENT_ERROR",
+      "parentCoreId": "RC_CORE_TASK_REFERENCE_MISREAD",
+      "familyId": "RC_FAM_QUESTION_TASK_FIT",
+      "displayName": "Pronoun/Referent Error",
+      "description": "Assigns a pronoun or reference phrase to the wrong antecedent.",
+      "signalHints": ["wrong referent", "pronoun mismatch"]
+    },
+    {
+      "id": "RC_SUB_TASK_VOCAB_OUT_OF_CONTEXT",
+      "parentCoreId": "RC_CORE_TASK_REFERENCE_MISREAD",
+      "familyId": "RC_FAM_QUESTION_TASK_FIT",
+      "displayName": "Vocab Out of Context",
+      "description": "Uses the wrong sense of a word or phrase given its local context.",
+      "signalHints": ["wrong sense", "contextual meaning missed"]
+    },
+
+    {
+      "id": "RC_SUB_COMP_FALSE_AGREEMENT",
+      "parentCoreId": "RC_CORE_COMPARISON_ALIGNMENT_ERROR",
+      "familyId": "RC_FAM_COMPARATIVE_PASSAGES",
+      "displayName": "False Agreement",
+      "description": "Claims the passages agree when they do not.",
+      "signalHints": ["false agreement", "topic vs claim confusion"]
+    },
+    {
+      "id": "RC_SUB_COMP_FALSE_DISAGREEMENT",
+      "parentCoreId": "RC_CORE_COMPARISON_ALIGNMENT_ERROR",
+      "familyId": "RC_FAM_COMPARATIVE_PASSAGES",
+      "displayName": "False Disagreement",
+      "description": "Claims the passages disagree when they do not.",
+      "signalHints": ["false disagreement", "overstates conflict"]
+    },
+
+    {
+      "id": "RC_SUB_COMP_LEVEL_SHIFT",
+      "parentCoreId": "RC_CORE_COMPARISON_SCOPE_MISMATCH",
+      "familyId": "RC_FAM_COMPARATIVE_PASSAGES",
+      "displayName": "Level Shift",
+      "description": "Compares at mismatched abstraction levels.",
+      "signalHints": ["level mismatch", "abstraction shift"]
+    },
+    {
+      "id": "RC_SUB_COMP_SPECIFIC_VS_GENERAL",
+      "parentCoreId": "RC_CORE_COMPARISON_SCOPE_MISMATCH",
+      "familyId": "RC_FAM_COMPARATIVE_PASSAGES",
+      "displayName": "Specific vs General",
+      "description": "Treats one passage’s specific claim as comparable to the other’s general claim, or vice versa.",
+      "signalHints": ["specific vs general", "granularity mismatch"]
+    },
+
+    {
+      "id": "RC_SUB_COMP_A_TO_B_SWAP",
+      "parentCoreId": "RC_CORE_COMPARISON_VIEWPOINT_SWAP",
+      "familyId": "RC_FAM_COMPARATIVE_PASSAGES",
+      "displayName": "A→B Viewpoint Swap",
+      "description": "Attributes Passage A’s viewpoint or tone to Passage B.",
+      "signalHints": ["A to B attribution error", "viewpoint swap"]
+    },
+    {
+      "id": "RC_SUB_COMP_B_TO_A_SWAP",
+      "parentCoreId": "RC_CORE_COMPARISON_VIEWPOINT_SWAP",
+      "familyId": "RC_FAM_COMPARATIVE_PASSAGES",
+      "displayName": "B→A Viewpoint Swap",
+      "description": "Attributes Passage B’s viewpoint or tone to Passage A.",
+      "signalHints": ["B to A attribution error", "viewpoint swap"]
+    },
+
+    {
+      "id": "RC_SUB_COMP_EVIDENCE_SWAP",
+      "parentCoreId": "RC_CORE_COMPARISON_METHOD_SWAP",
+      "familyId": "RC_FAM_COMPARATIVE_PASSAGES",
+      "displayName": "Evidence Swap",
+      "description": "Confuses which passage uses which evidence types.",
+      "signalHints": ["evidence swapped", "source/evidence attribution error"]
+    },
+    {
+      "id": "RC_SUB_COMP_STRUCTURE_SWAP",
+      "parentCoreId": "RC_CORE_COMPARISON_METHOD_SWAP",
+      "familyId": "RC_FAM_COMPARATIVE_PASSAGES",
+      "displayName": "Structure Swap",
+      "description": "Confuses which passage uses which argumentative structure.",
+      "signalHints": ["structure swapped", "method attribution error"]
+    },
+
+    {
+      "id": "RC_SUB_TRAP_EXTREME_MODIFIER",
+      "parentCoreId": "RC_CORE_ANSWER_TRAP_LANGUAGE",
+      "familyId": "RC_FAM_ANSWER_CHOICE_DISCIPLINE",
+      "displayName": "Extreme Modifier",
+      "description": "Gets pulled by absolute or extreme modifiers.",
+      "signalHints": ["all", "always", "never", "must", "only"]
+    },
+    {
+      "id": "RC_SUB_TRAP_VAGUE_WEASEL_WORD",
+      "parentCoreId": "RC_CORE_ANSWER_TRAP_LANGUAGE",
+      "familyId": "RC_FAM_ANSWER_CHOICE_DISCIPLINE",
+      "displayName": "Weasel Word",
+      "description": "Gets pulled by vague or slippery wording.",
+      "signalHints": ["somewhat", "often", "many", "tends to", "generally"]
+    },
+
+    {
+      "id": "RC_SUB_TRAP_FRONT_HALF_RIGHT",
+      "parentCoreId": "RC_CORE_ANSWER_HALF_RIGHT",
+      "familyId": "RC_FAM_ANSWER_CHOICE_DISCIPLINE",
+      "displayName": "Front Half Right",
+      "description": "First clause aligns with the passage and triggers premature selection.",
+      "signalHints": ["first half matches", "premature commit"]
+    },
+    {
+      "id": "RC_SUB_TRAP_FATAL_END_CLAUSE",
+      "parentCoreId": "RC_CORE_ANSWER_HALF_RIGHT",
+      "familyId": "RC_FAM_ANSWER_CHOICE_DISCIPLINE",
+      "displayName": "Fatal End Clause",
+      "description": "Second clause contains the disqualifier that gets ignored.",
+      "signalHints": ["end clause disqualifies", "ignored modifier"]
+    },
+
+    {
+      "id": "RC_SUB_TRAP_DIRECT_OPPOSITE",
+      "parentCoreId": "RC_CORE_ANSWER_REVERSED",
+      "familyId": "RC_FAM_ANSWER_CHOICE_DISCIPLINE",
+      "displayName": "Direct Opposite",
+      "description": "States the opposite of what the passage indicates.",
+      "signalHints": ["direct opposite", "polarity reversed"]
+    },
+    {
+      "id": "RC_SUB_TRAP_RELATIONSHIP_FLIPPED",
+      "parentCoreId": "RC_CORE_ANSWER_REVERSED",
+      "familyId": "RC_FAM_ANSWER_CHOICE_DISCIPLINE",
+      "displayName": "Relationship Flipped",
+      "description": "Flips a relationship (cause/effect, support/claim, compare direction).",
+      "signalHints": ["relationship flipped", "direction reversed"]
+    },
+
+    {
+      "id": "RC_SUB_TRAP_EXAMPLE_FOR_RULE",
+      "parentCoreId": "RC_CORE_ANSWER_WRONG_LEVEL",
+      "familyId": "RC_FAM_ANSWER_CHOICE_DISCIPLINE",
+      "displayName": "Example for Rule",
+      "description": "Provides an example when the question demands a general principle (or vice versa).",
+      "signalHints": ["example vs rule", "level mismatch"]
+    },
+    {
+      "id": "RC_SUB_TRAP_CLAIM_FOR_EVIDENCE",
+      "parentCoreId": "RC_CORE_ANSWER_WRONG_LEVEL",
+      "familyId": "RC_FAM_ANSWER_CHOICE_DISCIPLINE",
+      "displayName": "Claim for Evidence",
+      "description": "Supplies a claim when the question demands evidence, or supplies evidence when it demands a claim.",
+      "signalHints": ["claim vs evidence", "support level mismatch"]
+    }
+  ]
+}

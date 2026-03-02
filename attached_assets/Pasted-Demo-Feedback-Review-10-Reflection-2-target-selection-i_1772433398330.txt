@@ -1,0 +1,79 @@
+Demo Feedback Review 10
+Reflection 2 target-selection is still inconsistent and defaulting
+Issue: Reflection 2 does not reliably follow the rule, especially for correct attempts selecting best trap and at least one incorrect attempt failing to target the correct answer.
+Expected behavior:
+If isCorrect = false, Reflection 2 targets the correct answer letter
+If isCorrect = true, Reflection 2 targets a best trap answer letter
+Target must never equal selected answer
+Suggested fix: Compute the target server-side from isCorrect, correctAnswer, and best_trap_answers. Persist the target letter per attempt so it’s deterministic and auditable. Add a guard to prevent fallback to a constant letter.
+Insights taxonomy coverage 
+Issue: Insights are surfacing patterns that are not central to the LSAT. This is likely caused by a weak canonical map or poor normalization.
+Expected behavior: Insights must be normalized to a canonical taxonomy using technically stable tag IDs, and variety should reflect real LSAT tag distributions.
+Suggested fix:
+Implement taxonomy loading for LR and RC using the following three files:
+server/data/taxonomy/lr_taxonomy_v1.json (LR Core-24 + 48 SubTags)
+server/data/taxonomy/rc_taxonomy_v1.json (RC Core-24 + 48 SubTags)
+server/data/taxonomy/mapping_policy_v1.json (validation, caps, precedence, thresholds)
+Enforce strict ID gating:
+Any tag emitted by AI or deterministic mapping must exist in the loaded taxonomy for that section
+Reject unknown IDs and log schema validation status in AiCallLog
+Ensure miner aggregates by coreTagId and not by free-form strings
+Add a batch-level coverage metric (stored and optionally sent to PostHog):
+unique_coreTagIds_seen
+reflectionTag_coverage_rate (attempts with non-empty accepted reflection tags / total attempts)
+wrongChoiceTag_coverage_rate (incorrect attempts with non-empty wrongChoiceTags / incorrect attempts)
+unique_coreTagIds_surfaced (cards shown)
+Note: This taxonomy version provides the canonical map and resolves overlap and RC inference framing at the taxonomy level. It does not by itself fix persistence gaps or miner idempotency, which remain separate required fixes below.
+/pattern-mine is still over-firing per batch (idempotency/race condition)
+Issue: Pattern mining is being triggered multiple times for the same batchId in a tight window.
+Expected behavior: Exactly 1 /pattern-mine execution per submitted batchId unless there is an explicit “regenerate” action.
+Suggested fix: Add idempotency at the batch-close job level (lock, status gate, unique constraint, or atomic update). If insightsGenerated = true for that batchId, do not allow additional mining runs.
+PostHog batch_completed is missing for submitted batches
+Issue: Some batches do not emit batch_completed at all, even though mining and insights events fire.
+Expected behavior: batch_completed must fire exactly once per submitted batch.
+Suggested fix: Fire batch_completed from the same server-side handler that marks the batch CLOSED (and only after commit). Add a guard to prevent duplicates but ensure it cannot be skipped.
+Batch record state is inconsistent after submit (reiScore NULL and eligibleToSubmit false on a CLOSED batch)
+Issue: The Batch row is CLOSED and insightsGenerated is true, but key batch fields are not persisted correctly.
+Expected behavior: For a submitted CLOSED batch:
+eligibleToSubmit should not remain false (or the field should be updated/renamed so it reflects the final state correctly)
+reiScore should be persisted to the batch row
+Suggested fix: Align the batch-close transaction so it writes all final fields deterministically: close timestamp, reiScore, eligibility final state.
+6. REI is not being attached to analytics payloads (rei_value null)
+Issue: PostHog insights_generated and insights_viewed show rei_value = null.
+Expected behavior: insights_generated must include the computed batch REI (and ideally batch_completed should also include it).
+Suggested fix: Ensure REI is computed and written to Batch, then pass it into the PostHog capture payload (use one consistent key, either rei_value or reiScore, not both).
+7. Insights JSON schema is incomplete or mismatched (fields missing in storage but shown in UI)
+Issue: The persisted patterns exist, but important fields are missing or stored under the wrong key.
+Expected behavior: Stored insights output should contain the same fields the UI renders, using a consistent schema, so results are auditable and stable.
+Suggested fix: Standardize the JSON schema. For each stored card, populate fields like tagName/title, severityLabel, count, and sectionType (or compute deterministically server-side and store). Do not rely on UI-only derivations.
+Taxonomy impact: With the new taxonomy, Insights output should be anchored to stable identifiers:
+Store at minimum coreTagId (and optionally subTagId metadata if needed internally)
+Resolve tagName/title deterministically from the relevant taxonomy file (LR vs RC), not free-form miner text
+Store taxonomyVersion and policyVersion in the persisted output for auditability
+8. Attempt-level tagging persistence is still critically incomplete (wrongChoiceTags = 0%)
+Issue: Tag signals that should drive mining remain mostly absent at the attempt level.
+Expected behavior:
+reflectionTags should be stored whenever tags are returned and accepted
+wrongChoiceTags should be stored for incorrect attempts via deterministic mapping
+Suggested fix: Fix the attempt save pipeline so it always writes accepted reflectionTags and deterministic wrongChoiceTags. Add a simple debug log or flag proving tags were written for a batch.
+Taxonomy impact: The deterministic mapper must now output:
+wrongChoiceTags: { coreTagId, subTagId, taxonomyVersion } for incorrect attempts
+ AI reflection tagging should output:
+reflectionTagsAccepted: { coreTagId, confidence, taxonomyVersion } only, constrained to the loaded taxonomy IDs
+9. Session guard and recovery is inconsistent (direct URL bypass and missing dashboard recovery modal)
+Issue: Direct navigation to /dashboard mid-session can drop the session silently. The expected “Active Session Detected” recovery modal did not appear in testing.
+Expected behavior: If a session is active, any navigation away should intercept and offer Resume or End, including direct URL entry. Dashboard should offer recovery when a session exists.
+Suggested fix: Implement a router-level guard, not just link blocking. Make the dashboard recovery modal depend on true session state (server + client) and make leaving behavior consistent.
+10. Abandoned sessions appear to affect accuracy metrics
+Issue: Global Accuracy changed after sessions were abandoned or left early.
+Expected behavior: Ending before eligibility should not affect REI/Insights, but accuracy rules must also be explicit. If early-ended attempts are not meant to count, they must be excluded from accuracy aggregates.
+Suggested fix: Define to exclude early-ended attempts from counting toward accuracy computation. You may keep them in a separate state.
+11. Feedback page counts do not reconcile cleanly with Insights cards shown
+Issue: Feedback page language mentions “X questions analyzed” and “recurring patterns identified,” but Insights shows fewer cards.
+Expected behavior: Clear mapping between: attempts analyzed, patterns extracted, cards shown.
+Suggested fix: Either (a) display “Top N patterns shown” and explain consolidation, or (b) store and display both metrics explicitly (patterns_count and cards_count) and keep wording consistent with the stored output.
+12. PostHog payload gaps still present on AI telemetry events
+Issue: ai_request_succeeded /pattern-mine lacks batch context fields in PostHog.
+Expected behavior: AI telemetry should include batchId, batch_number, section_type, user_id, schema_valid, retry_count, latencyMs.
+Suggested fix: Populate these fields on capture for /pattern-mine events so debugging and reliability dashboards work.
+
