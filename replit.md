@@ -47,6 +47,7 @@ Preferred communication style: Simple, everyday language.
 - LSAT questions stored in JSON files under `System Questions Files/` (LR and RC batches, plus metadata)
 - Seeded into PostgreSQL via scripts in `server/scripts/` and `server/seed.ts`
 - Questions include stimuli, answer choices, correct answers, explanations, choice-level explanations, difficulty bars, best trap answers, and question type classifications
+- **Hydration script** (`scripts/hydrate-questions.ts`): Bulk-populates `explanation`, `choiceExplanations`, `bestTrapAnswers`, `percentCorrect`, `difficultyBars`, and `answerPopularity` from batch JSONs (LRbatch1/2, RCbatch1/2) and metadata JSON. Matches via PrepTest + section_number (Roman→Int) + question_number. Uses bulk SQL UPDATE with VALUES for performance. 1551/1557 questions hydrated (6 DEV questions skipped)
 
 ### Build & Deployment
 - **Dev**: `tsx server/index.ts` with Vite dev server middleware (HMR)
