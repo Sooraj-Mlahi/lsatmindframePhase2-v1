@@ -9,32 +9,43 @@ import { checkBatchEligibility, updateBatchEligibility, getEligibilityStatus } f
 import { generatePatternReport, generateAndCacheInsights } from './services/pattern-mine';
 import { captureEvent, getAppVersion } from './services/posthog-service';
 // Define constraints 
-const TAG_WEIGHTS_CONST = {
-  // High severity (5 points)
+const TAG_WEIGHTS_CONST: Record<string, number> = {
+  'LR_CORE_FIDELITY_REVERSAL': 5,
+  'LR_CORE_LOGIC_CONDITIONAL_CHAIN': 5,
+  'LR_CORE_LOGIC_NECESSITY_SUFFICIENCY': 5,
+  'LR_CORE_CAUSAL_CORRELATION': 5,
+
+  'LR_CORE_SCOPE_OUT_OF_SCOPE': 4,
+  'LR_CORE_FIDELITY_DISTORTION': 4,
+  'LR_CORE_CAUSAL_ALTERNATIVE': 4,
+  'LR_CORE_CAUSAL_REVERSE': 4,
+  'LR_CORE_ROLE_GENERALIZATION_SAMPLE': 4,
+  'LR_CORE_LOGIC_FALSE_CHOICE': 4,
+  'LR_CORE_LOGIC_QUANTIFIERS_SCOPE': 4,
+  'LR_CORE_ROLE_COMPARISON_BASELINE': 4,
+  'LR_CORE_ROLE_PREMISE_CONCLUSION': 4,
+
+  'LR_CORE_SCOPE_WRONG_FOCUS': 3,
+  'LR_CORE_SCOPE_TOO_NARROW': 3,
+  'LR_CORE_SCOPE_TOO_BROAD': 3,
+  'LR_CORE_FIDELITY_TOO_STRONG': 3,
+  'LR_CORE_FIDELITY_TOO_WEAK': 3,
+  'LR_CORE_CAUSAL_MECHANISM': 3,
+  'LR_CORE_ROLE_SUPPORT_MISMATCH': 3,
+  'LR_CORE_TASK_IMPACT_MISFIT': 3,
+  'LR_CORE_TASK_ASSUMPTION_MISFIT': 3,
+  'LR_CORE_TASK_PRINCIPLE_ERROR': 3,
+  'LR_CORE_TASK_METHOD_FLAW_ERROR': 3,
+
   'reverses_logic': 5,
   'formal_logic_backward': 5,
   'confuses_necessity_sufficiency': 5,
   'causation_vs_correlation': 5,
-
-  // Medium-high severity (4 points)
   'out_of_scope': 4,
   'distortion': 4,
-  'unsupported_addition': 4,
-  'alternative_explanation': 4,
-  'unrepresentative_sample': 4,
-  'false_dichotomy': 4,
-  'equivocation_term_shift': 4,
-  'misreads_quantifier': 4,
-  'answers_different_question': 4,
-  'analogy_inapplicable': 4,
-
-  // Medium severity (3 points)
-  'wrong_text_location': 3,
-  'no_logical_impact': 3,
-  'too_weak_vague': 3,
-  'wrong_focus_minor_detail': 3,
-  'irrelevant_comparison': 3,
   'too_strong': 3,
+  'too_weak_vague': 3,
+  'misreads_quantifier': 4,
   'normative_jump': 3,
 };
 import { createClient } from "@supabase/supabase-js";

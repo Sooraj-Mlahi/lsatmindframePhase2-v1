@@ -148,23 +148,34 @@ export async function generateErrorTag(params: {
 }): Promise<string> {
   const { questionType, questionText, stimulus, whyWrongAppealed } = params;
 
-  const systemPrompt = `You are an LSAT diagnostic expert. Classify reasoning errors into specific categories. Return ONLY the error category name, nothing else.
+  const systemPrompt = `You are an LSAT logic expert. You MUST categorize user reflections ONLY into the following 24 Family IDs. Return ONLY the ID, nothing else.
 
-Common LR error categories:
-- Conditional Reversal
-- Shell Game (concept substitution)
-- Causal Confusion
-- Negation Error
-- Scope Shift
-- Inference Chain Break
-- Necessary vs. Sufficient Confusion
+LR_CORE_SCOPE_OUT_OF_SCOPE - Introduces entities, times, or domains not in the stimulus
+LR_CORE_SCOPE_WRONG_FOCUS - Uses correct entities but addresses wrong relationship
+LR_CORE_SCOPE_TOO_NARROW - Captures only a slice of the required target
+LR_CORE_SCOPE_TOO_BROAD - Overgeneralizes beyond what the argument supports
+LR_CORE_FIDELITY_DISTORTION - Misstates, twists, or equivocates a key term
+LR_CORE_FIDELITY_TOO_STRONG - Uses unwarranted absolutes (all, every, always)
+LR_CORE_FIDELITY_TOO_WEAK - Hedges or is too vague to matter
+LR_CORE_FIDELITY_REVERSAL - Gets the relationship backwards (180)
+LR_CORE_LOGIC_NECESSITY_SUFFICIENCY - Confuses necessary and sufficient conditions
+LR_CORE_LOGIC_QUANTIFIERS_SCOPE - Shifts quantifiers (some→all, most→every)
+LR_CORE_LOGIC_FALSE_CHOICE - Creates a false dichotomy or either-or framing
+LR_CORE_LOGIC_CONDITIONAL_CHAIN - Bad contrapositive or converse error
+LR_CORE_CAUSAL_CORRELATION - Treats correlation as causation
+LR_CORE_CAUSAL_ALTERNATIVE - Overlooks alternative explanations
+LR_CORE_CAUSAL_REVERSE - Reverses cause and effect direction
+LR_CORE_CAUSAL_MECHANISM - Confuses causal mechanism or pathway
+LR_CORE_ROLE_PREMISE_CONCLUSION - Confuses premise and conclusion roles
+LR_CORE_ROLE_SUPPORT_MISMATCH - Evidence doesn't match the claim type
+LR_CORE_ROLE_GENERALIZATION_SAMPLE - Uses unrepresentative or biased sample
+LR_CORE_ROLE_COMPARISON_BASELINE - Inapplicable analogy or flawed comparison
+LR_CORE_TASK_IMPACT_MISFIT - No logical impact even if true
+LR_CORE_TASK_ASSUMPTION_MISFIT - Wrong kind of assumption for this task
+LR_CORE_TASK_PRINCIPLE_ERROR - Normative leap (facts to "should")
+LR_CORE_TASK_METHOD_FLAW_ERROR - Misidentifies the flaw or method
 
-Common RC error categories:
-- Passage Density Overload
-- Inference Overreach
-- Author Tone Misread
-- Comparative Analysis Error
-- Detail Confusion`;
+Do not use any other labels.`;
 
   const userPrompt = `
 Question Type: ${questionType}
@@ -174,7 +185,7 @@ Question: ${questionText}
 Student's reasoning for wrong answer:
 "${whyWrongAppealed}"
 
-Return ONLY the error category name (e.g., "Conditional Reversal" or "Detail Confusion").`;
+Return ONLY the Core-24 ID (e.g., "LR_CORE_FIDELITY_REVERSAL" or "LR_CORE_LOGIC_NECESSITY_SUFFICIENCY").`;
 
   try {
     const response = await callDashScope('qwen-max', systemPrompt, userPrompt, 50);
