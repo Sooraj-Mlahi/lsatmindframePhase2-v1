@@ -22,6 +22,9 @@ interface SubmitAnswerResponse {
   reflection2Target: string;
   batchId: string;
   snapshotBestTrapAnswers: string[] | null;
+  snapshotDifficultyBars: number | null;
+  choiceExplanationsPresent: boolean;
+  answerPopularityPresent: boolean;
 }
 
 interface QuestionData {
@@ -31,6 +34,10 @@ interface QuestionData {
   correctAnswer: string;
   answerChoices: Record<string, string>;
   bestTrapAnswers?: string[] | null;
+  difficultyBars?: number | null;
+  choiceExplanations?: Record<string, string> | null;
+  answerPopularity?: any[] | null;
+  explanation?: string | null;
 }
 
 interface AuditRow {
@@ -43,9 +50,15 @@ interface AuditRow {
   expectedTarget: string;
   logicMatch: 'YES' | 'NO';
   bestTrapAnswers: string;
+  bestTrapDefined: 'YES' | 'NO';
+  r2MatchesBestTrap: 'YES' | 'NO' | 'N/A';
+  choiceExplanationsPresent: 'YES' | 'NO';
+  popularityDataPresent: 'YES' | 'NO';
+  difficultyBars: number | null;
   reflectionTags: string[];
   wrongChoiceTags: string[];
   acceptedTagIds: string[];
+  mappedCoreTags: string[];
 }
 
 async function apiCall<T>(method: string, endpoint: string, body?: any): Promise<T> {
@@ -55,6 +68,7 @@ async function apiCall<T>(method: string, endpoint: string, body?: any): Promise
     headers: {
       'Content-Type': 'application/json',
       'x-test-user': TEST_USER_ID,
+      'x-skip-seeds': 'true',
     },
   };
   if (body) opts.body = JSON.stringify(body);
@@ -94,7 +108,7 @@ function computeExpectedTarget(
 
 async function main() {
   console.log('='.repeat(80));
-  console.log('FULL SESSION COMPLIANCE AUDIT');
+  console.log('POST-HYDRATION COMPLIANCE AUDIT');
   console.log(`Test User: ${TEST_USER_ID}`);
   console.log(`API Base: ${API_BASE}`);
   console.log('='.repeat(80));
@@ -136,6 +150,9 @@ async function main() {
   const allEmittedTags: string[] = [];
   let batchId = '';
 
+  let metadataPassCount = 0;
+  let metadataFailCount = 0;
+
   for (let i = 1; i <= TOTAL_QUESTIONS; i++) {
     const isIncorrectPath = i <= INCORRECT_RANGE;
 
@@ -152,8 +169,14 @@ async function main() {
       ? pickWrongAnswer(correctAnswer)
       : correctAnswer;
 
+    const qBestTrap = question.bestTrapAnswers || [];
+    const qDiffBars = question.difficultyBars;
+    const qChoiceExpl = question.choiceExplanations;
+    const qAnsPop = question.answerPopularity;
+
     console.log(`  Question ID: ${question.id}`);
     console.log(`  Correct: ${correctAnswer} | Selected: ${selectedAnswer}`);
+    console.log(`  Metadata: bestTrap=${JSON.stringify(qBestTrap)} diffBars=${qDiffBars} choiceExpl=${qChoiceExpl ? 'YES' : 'NO'} ansPop=${qAnsPop ? 'YES' : 'NO'}`);
 
     const answerResult = await apiCall<SubmitAnswerResponse>('POST', '/api/session/submit-answer', {
       sessionId,
@@ -180,11 +203,32 @@ async function main() {
     if (!answerResult.isCorrect) {
       logicMatch = reflection2Target === correctAnswer ? 'YES' : 'NO';
     } else {
-      logicMatch = reflection2Target !== selectedAnswer ? 'YES' : 'NO';
+      if (reflection2Target === selectedAnswer) {
+        logicMatch = 'NO';
+      } else if (bestTrapAnswers && bestTrapAnswers.length > 0) {
+        logicMatch = bestTrapAnswers.includes(reflection2Target) ? 'YES' : 'NO';
+      } else {
+        logicMatch = 'YES';
+      }
     }
 
+    const bestTrapDefined: 'YES' | 'NO' = (bestTrapAnswers && bestTrapAnswers.length > 0) ? 'YES' : 'NO';
+
+    let r2MatchesBestTrap: 'YES' | 'NO' | 'N/A' = 'N/A';
+    if (answerResult.isCorrect && bestTrapAnswers && bestTrapAnswers.length > 0) {
+      r2MatchesBestTrap = bestTrapAnswers.includes(reflection2Target) ? 'YES' : 'NO';
+    }
+
+    const choiceExplPresent: 'YES' | 'NO' = answerResult.choiceExplanationsPresent ? 'YES' : 'NO';
+    const popPresent: 'YES' | 'NO' = answerResult.answerPopularityPresent ? 'YES' : 'NO';
+
+    const metadataOk = bestTrapDefined === 'YES' && answerResult.snapshotDifficultyBars != null && popPresent === 'YES';
+    if (metadataOk) metadataPassCount++;
+    else metadataFailCount++;
+
     console.log(`  reflection2Target: ${reflection2Target} | expected: ${expectedTarget} | match: ${logicMatch}`);
-    console.log(`  bestTrapAnswers: ${JSON.stringify(bestTrapAnswers)}`);
+    console.log(`  bestTrapAnswers: ${JSON.stringify(bestTrapAnswers)} | r2MatchesBestTrap: ${r2MatchesBestTrap}`);
+    console.log(`  diffBars: ${answerResult.snapshotDifficultyBars} | choiceExpl: ${choiceExplPresent} | ansPop: ${popPresent}`);
 
     let reflectionTags: string[] = [];
     let wrongChoiceTags: string[] = [];
@@ -223,6 +267,11 @@ async function main() {
       console.log(`  Reflection submission: ${err.message}`);
     }
 
+    const allTags = [...new Set([...reflectionTags, ...wrongChoiceTags, ...acceptedTagIds])];
+    const mappedCoreTags = allTags.filter(t =>
+      currentTaxonomyIds.has(t) || newTaxonomyCoreIds.has(t) || newTaxonomySubIds.has(t)
+    );
+
     const row: AuditRow = {
       questionNumber: i,
       questionId: question.id,
@@ -233,9 +282,15 @@ async function main() {
       expectedTarget,
       logicMatch,
       bestTrapAnswers: JSON.stringify(bestTrapAnswers || []),
+      bestTrapDefined,
+      r2MatchesBestTrap,
+      choiceExplanationsPresent: choiceExplPresent,
+      popularityDataPresent: popPresent,
+      difficultyBars: answerResult.snapshotDifficultyBars,
       reflectionTags,
       wrongChoiceTags,
       acceptedTagIds,
+      mappedCoreTags,
     };
     auditRows.push(row);
     console.log('');
@@ -252,15 +307,15 @@ async function main() {
   await new Promise(r => setTimeout(r, 2000));
 
   console.log('--- Step 3: Generate CSV Report ---');
-  const csvHeader = 'Question_Number,User_Choice,Correct_Answer,Reflection2_Target,Expected_Target,Is_Correct,Logic_Match,Best_Trap_Answers,Reflection_Tags,Wrong_Choice_Tags,Accepted_Tag_IDs';
+  const csvHeader = 'Question_Number,User_Choice,Correct_Answer,Reflection2_Target,Expected_Target,Is_Correct,Logic_Match,Best_Trap_Answers,Best_Trap_Defined,R2_Matches_BestTrap,Choice_Explanations_Present,Popularity_Data_Present,Difficulty_Bars,Mapped_Core_Tags,Reflection_Tags,Wrong_Choice_Tags,Accepted_Tag_IDs';
   const csvRows = auditRows.map(r =>
-    `${r.questionNumber},${r.userChoice},${r.correctAnswer},${r.reflection2Target},${r.expectedTarget},${r.isCorrect},${r.logicMatch},"${r.bestTrapAnswers}","${r.reflectionTags.join(';')}","${r.wrongChoiceTags.join(';')}","${r.acceptedTagIds.join(';')}"`
+    `${r.questionNumber},${r.userChoice},${r.correctAnswer},${r.reflection2Target},${r.expectedTarget},${r.isCorrect},${r.logicMatch},"${r.bestTrapAnswers}",${r.bestTrapDefined},${r.r2MatchesBestTrap},${r.choiceExplanationsPresent},${r.popularityDataPresent},${r.difficultyBars ?? 'NULL'},"${r.mappedCoreTags.join(';')}","${r.reflectionTags.join(';')}","${r.wrongChoiceTags.join(';')}","${r.acceptedTagIds.join(';')}"`
   );
   const csvContent = [csvHeader, ...csvRows].join('\n');
   fs.writeFileSync(CSV_PATH, csvContent, 'utf-8');
   console.log(`CSV written to: ${CSV_PATH}\n`);
 
-  console.log('--- Step 4: Taxonomy Compliance Check ---');
+  console.log('--- Step 4: Taxonomy & Tag Compliance Check ---');
   const uniqueTags = [...new Set(allEmittedTags)];
   let taxonomyPass = true;
   const taxonomyReport: string[] = [];
@@ -281,12 +336,185 @@ async function main() {
   }
 
   if (uniqueTags.length === 0) {
-    console.log('  [INFO] No tags were emitted during this session (questions may lack explanations for trap tag extraction).');
+    console.log('  [INFO] No tags were emitted during this session.');
   }
 
-  console.log(`\nTaxonomy result: ${taxonomyPass ? 'PASS' : 'FAIL'} (${uniqueTags.length} unique tags checked)\n`);
+  const taggedQuestions = auditRows.filter(r => r.mappedCoreTags.length > 0).length;
+  console.log(`\nTaxonomy result: ${taxonomyPass ? 'PASS' : 'FAIL'} (${uniqueTags.length} unique tags checked)`);
+  console.log(`Questions with mapped tags: ${taggedQuestions}/${TOTAL_QUESTIONS}\n`);
 
-  console.log('--- Step 5: Generate Evidence Screenshots ---');
+  console.log('--- Step 5: Metadata Hydration Compliance ---');
+  const choiceExplCount = auditRows.filter(r => r.choiceExplanationsPresent === 'YES').length;
+  const bestTrapCount = auditRows.filter(r => r.bestTrapDefined === 'YES').length;
+  const popCount = auditRows.filter(r => r.popularityDataPresent === 'YES').length;
+  const diffBarsCount = auditRows.filter(r => r.difficultyBars != null).length;
+  const r2TrapMatchCount = auditRows.filter(r => r.r2MatchesBestTrap === 'YES').length;
+  const r2TrapApplicable = auditRows.filter(r => r.r2MatchesBestTrap !== 'N/A').length;
+
+  console.log(`  Choice Explanations Present: ${choiceExplCount}/${TOTAL_QUESTIONS}`);
+  console.log(`  Best Trap Defined:           ${bestTrapCount}/${TOTAL_QUESTIONS}`);
+  console.log(`  Popularity Data Present:     ${popCount}/${TOTAL_QUESTIONS}`);
+  console.log(`  Difficulty Bars Present:     ${diffBarsCount}/${TOTAL_QUESTIONS}`);
+  console.log(`  R2 Matches BestTrap (correct path): ${r2TrapMatchCount}/${r2TrapApplicable} applicable`);
+  console.log('');
+
+  console.log('--- Step 6: Generate Evidence Report ---');
+  const passCount = auditRows.filter(r => r.logicMatch === 'YES').length;
+  const failCount = auditRows.filter(r => r.logicMatch === 'NO').length;
+  const hydrationScore = Math.round(((choiceExplCount + bestTrapCount + popCount + diffBarsCount) / (TOTAL_QUESTIONS * 4)) * 100);
+
+  const htmlRows = auditRows.map(r => {
+    const rowColor = r.logicMatch === 'YES' ? '#1a3a1a' : '#3a1a1a';
+    const statusBadge = r.logicMatch === 'YES'
+      ? '<span style="color:#4ade80;font-weight:bold">PASS</span>'
+      : '<span style="color:#f87171;font-weight:bold">FAIL</span>';
+    const trapBadge = r.r2MatchesBestTrap === 'YES'
+      ? '<span style="color:#4ade80">YES</span>'
+      : r.r2MatchesBestTrap === 'NO'
+        ? '<span style="color:#f87171">NO</span>'
+        : '<span style="color:#64748b">N/A</span>';
+    const yesNo = (v: string) => v === 'YES'
+      ? '<span style="color:#4ade80">YES</span>'
+      : '<span style="color:#f87171">NO</span>';
+
+    return `<tr style="background:${rowColor}">
+      <td>${r.questionNumber}</td>
+      <td>${r.isCorrect ? 'CORRECT' : 'INCORRECT'}</td>
+      <td style="font-weight:bold">${r.userChoice}</td>
+      <td>${r.correctAnswer}</td>
+      <td style="font-weight:bold;color:#60a5fa">${r.reflection2Target}</td>
+      <td>${statusBadge}</td>
+      <td style="font-size:11px">${r.bestTrapAnswers}</td>
+      <td>${trapBadge}</td>
+      <td>${yesNo(r.choiceExplanationsPresent)}</td>
+      <td>${yesNo(r.bestTrapDefined)}</td>
+      <td>${yesNo(r.popularityDataPresent)}</td>
+      <td>${r.difficultyBars != null ? r.difficultyBars : '<span style="color:#f87171">NULL</span>'}</td>
+      <td style="font-size:10px">${r.mappedCoreTags.join(', ') || '-'}</td>
+    </tr>`;
+  }).join('\n');
+
+  const evidenceHtml = `<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>LSAT Mindframe - Post-Hydration Compliance Audit</title>
+  <style>
+    body { font-family: 'JetBrains Mono', 'Courier New', monospace; background: #0a0a0a; color: #e5e5e5; margin: 0; padding: 32px; }
+    h1 { color: #60a5fa; font-size: 28px; margin-bottom: 4px; }
+    h2 { color: #94a3b8; font-size: 16px; font-weight: normal; margin-top: 0; }
+    .meta { color: #64748b; font-size: 13px; margin-bottom: 24px; }
+    .summary { display: flex; flex-wrap: wrap; gap: 16px; margin-bottom: 24px; }
+    .summary-card { background: #1e1e1e; border: 1px solid #333; border-radius: 8px; padding: 16px 24px; min-width: 140px; }
+    .summary-card .label { color: #64748b; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; }
+    .summary-card .value { font-size: 28px; font-weight: bold; margin-top: 4px; }
+    .pass { color: #4ade80; }
+    .fail { color: #f87171; }
+    .warn { color: #fbbf24; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th { background: #1e1e1e; color: #94a3b8; text-align: left; padding: 8px 10px; border-bottom: 2px solid #333; text-transform: uppercase; font-size: 10px; letter-spacing: 0.5px; }
+    td { padding: 8px 10px; border-bottom: 1px solid #222; }
+    .section { margin-top: 24px; padding: 16px; border-radius: 8px; }
+    .section-green { background: #1a2e1a; border: 1px solid #2a4e2a; }
+    .section-blue { background: #1a1a2e; border: 1px solid #2a2a4e; }
+    .section h3 { margin: 0 0 12px 0; font-size: 14px; }
+    .tag { display: inline-block; background: #0a1a0a; border: 1px solid #2a4e2a; padding: 3px 8px; margin: 2px; border-radius: 4px; font-size: 11px; }
+    .bar-chart { display: flex; gap: 4px; align-items: flex-end; height: 60px; margin-top: 8px; }
+    .bar { background: #60a5fa; min-width: 40px; border-radius: 3px 3px 0 0; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 2px; font-size: 9px; color: white; }
+    .difficulty-indicator { display: inline-flex; gap: 3px; }
+    .difficulty-indicator .dot { width: 10px; height: 10px; border-radius: 50%; background: #333; }
+    .difficulty-indicator .dot.active { background: #fbbf24; }
+  </style>
+</head>
+<body>
+  <h1>LSAT Mindframe Post-Hydration Compliance Audit</h1>
+  <h2>20-Question Session: Logic + Data Integrity Verification</h2>
+  <div class="meta">
+    Test User: ${TEST_USER_ID}<br>
+    Session ID: ${sessionId}<br>
+    Batch ID: ${batchId}<br>
+    Generated: ${new Date().toISOString()}<br>
+    Q1-${INCORRECT_RANGE}: Deliberate incorrect | Q${INCORRECT_RANGE + 1}-${TOTAL_QUESTIONS}: Correct answers
+  </div>
+
+  <div class="summary">
+    <div class="summary-card">
+      <div class="label">Logic Compliance</div>
+      <div class="value pass">${passCount}/${TOTAL_QUESTIONS}</div>
+    </div>
+    <div class="summary-card">
+      <div class="label">Hydration Score</div>
+      <div class="value ${hydrationScore === 100 ? 'pass' : hydrationScore >= 80 ? 'warn' : 'fail'}">${hydrationScore}%</div>
+    </div>
+    <div class="summary-card">
+      <div class="label">Choice Expl</div>
+      <div class="value ${choiceExplCount === TOTAL_QUESTIONS ? 'pass' : 'fail'}">${choiceExplCount}/${TOTAL_QUESTIONS}</div>
+    </div>
+    <div class="summary-card">
+      <div class="label">Best Trap</div>
+      <div class="value ${bestTrapCount === TOTAL_QUESTIONS ? 'pass' : 'fail'}">${bestTrapCount}/${TOTAL_QUESTIONS}</div>
+    </div>
+    <div class="summary-card">
+      <div class="label">Popularity</div>
+      <div class="value ${popCount === TOTAL_QUESTIONS ? 'pass' : 'fail'}">${popCount}/${TOTAL_QUESTIONS}</div>
+    </div>
+    <div class="summary-card">
+      <div class="label">Difficulty</div>
+      <div class="value ${diffBarsCount === TOTAL_QUESTIONS ? 'pass' : 'fail'}">${diffBarsCount}/${TOTAL_QUESTIONS}</div>
+    </div>
+    <div class="summary-card">
+      <div class="label">R2=BestTrap</div>
+      <div class="value ${r2TrapMatchCount === r2TrapApplicable ? 'pass' : 'warn'}">${r2TrapMatchCount}/${r2TrapApplicable}</div>
+    </div>
+    <div class="summary-card">
+      <div class="label">Tagged Qs</div>
+      <div class="value ${taggedQuestions > 0 ? 'pass' : 'warn'}">${taggedQuestions}</div>
+    </div>
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Q#</th>
+        <th>Path</th>
+        <th>Sel</th>
+        <th>Corr</th>
+        <th>R2 Target</th>
+        <th>Logic</th>
+        <th>Best Traps</th>
+        <th>R2=Trap</th>
+        <th>ChoiceExpl</th>
+        <th>BestTrap</th>
+        <th>Popularity</th>
+        <th>DiffBars</th>
+        <th>Mapped Tags</th>
+      </tr>
+    </thead>
+    <tbody>
+      ${htmlRows}
+    </tbody>
+  </table>
+
+  <div class="section section-green">
+    <h3 style="color:#4ade80">Taxonomy Sync Report (${uniqueTags.length} unique tags)</h3>
+    ${taxonomyReport.map(t => `<span class="tag">${t}</span>`).join('\n')}
+    ${uniqueTags.length === 0 ? '<p style="color:#94a3b8;font-size:12px">No tags emitted in this session</p>' : ''}
+  </div>
+
+  <div class="section section-blue" style="margin-top:16px">
+    <h3 style="color:#60a5fa">Verification Rules</h3>
+    <p style="font-size:12px;color:#94a3b8;margin:4px 0">
+      Q1-${INCORRECT_RANGE} (Incorrect): reflection2Target == correctAnswer<br>
+      Q${INCORRECT_RANGE + 1}-${TOTAL_QUESTIONS} (Correct): reflection2Target != selectedAnswer AND reflection2Target in bestTrapAnswers<br>
+      All questions: bestTrapAnswers != NULL, difficultyBars != NULL, answerPopularity != NULL, choiceExplanations != NULL
+    </p>
+  </div>
+</body>
+</html>`;
+
+  const htmlPath = path.join(SCREENSHOT_DIR, 'audit_full_report.html');
+  fs.writeFileSync(htmlPath, evidenceHtml, 'utf-8');
+
   let browser;
   try {
     browser = await chromium.launch({ args: ['--no-sandbox', '--disable-setuid-sandbox'] });
@@ -297,120 +525,6 @@ async function main() {
   }
   const page = browser ? await browser.newPage({ viewport: { width: 1920, height: 1080 } }) : null;
 
-  const passCount = auditRows.filter(r => r.logicMatch === 'YES').length;
-  const failCount = auditRows.filter(r => r.logicMatch === 'NO').length;
-
-  const htmlRows = auditRows.map(r => {
-    const rowColor = r.logicMatch === 'YES' ? '#1a3a1a' : '#3a1a1a';
-    const statusBadge = r.logicMatch === 'YES'
-      ? '<span style="color:#4ade80;font-weight:bold">PASS</span>'
-      : '<span style="color:#f87171;font-weight:bold">FAIL</span>';
-
-    return `<tr style="background:${rowColor}">
-      <td>${r.questionNumber}</td>
-      <td>${r.isCorrect ? 'CORRECT' : 'INCORRECT'}</td>
-      <td style="font-weight:bold">${r.userChoice}</td>
-      <td>${r.correctAnswer}</td>
-      <td style="font-weight:bold;color:#60a5fa">${r.reflection2Target}</td>
-      <td>${r.expectedTarget}</td>
-      <td>${statusBadge}</td>
-      <td style="font-size:11px">${r.bestTrapAnswers}</td>
-      <td style="font-size:11px">${r.acceptedTagIds.join(', ') || '-'}</td>
-    </tr>`;
-  }).join('\n');
-
-  const evidenceHtml = `<!DOCTYPE html>
-<html>
-<head>
-  <meta charset="utf-8">
-  <title>LSAT Mindframe - Full Session Compliance Audit</title>
-  <style>
-    body { font-family: 'JetBrains Mono', 'Courier New', monospace; background: #0a0a0a; color: #e5e5e5; margin: 0; padding: 32px; }
-    h1 { color: #60a5fa; font-size: 28px; margin-bottom: 4px; }
-    h2 { color: #94a3b8; font-size: 16px; font-weight: normal; margin-top: 0; }
-    .meta { color: #64748b; font-size: 13px; margin-bottom: 24px; }
-    .summary { display: flex; gap: 32px; margin-bottom: 24px; }
-    .summary-card { background: #1e1e1e; border: 1px solid #333; border-radius: 8px; padding: 16px 24px; }
-    .summary-card .label { color: #64748b; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; }
-    .summary-card .value { font-size: 32px; font-weight: bold; margin-top: 4px; }
-    .pass { color: #4ade80; }
-    .fail { color: #f87171; }
-    table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    th { background: #1e1e1e; color: #94a3b8; text-align: left; padding: 10px 12px; border-bottom: 2px solid #333; text-transform: uppercase; font-size: 11px; letter-spacing: 0.5px; }
-    td { padding: 10px 12px; border-bottom: 1px solid #222; }
-    .rule { margin-top: 24px; padding: 16px; background: #1a1a2e; border: 1px solid #2a2a4e; border-radius: 8px; font-size: 12px; color: #94a3b8; }
-    .rule strong { color: #60a5fa; }
-    .taxonomy { margin-top: 24px; padding: 16px; background: #1a2e1a; border: 1px solid #2a4e2a; border-radius: 8px; }
-    .taxonomy h3 { color: #4ade80; font-size: 14px; margin: 0 0 8px 0; }
-    .taxonomy .tag { display: inline-block; background: #0a1a0a; border: 1px solid #2a4e2a; padding: 3px 8px; margin: 2px; border-radius: 4px; font-size: 11px; }
-  </style>
-</head>
-<body>
-  <h1>LSAT Mindframe Compliance Audit</h1>
-  <h2>Reflection 2 Target Logic - Full 20-Question Session</h2>
-  <div class="meta">
-    Test User: ${TEST_USER_ID}<br>
-    Session ID: ${sessionId}<br>
-    Batch ID: ${batchId}<br>
-    Generated: ${new Date().toISOString()}<br>
-    Questions 1-${INCORRECT_RANGE}: Deliberate incorrect answers | Questions ${INCORRECT_RANGE + 1}-${TOTAL_QUESTIONS}: Correct answers
-  </div>
-
-  <div class="summary">
-    <div class="summary-card">
-      <div class="label">Logic Matches</div>
-      <div class="value pass">${passCount}/${TOTAL_QUESTIONS}</div>
-    </div>
-    <div class="summary-card">
-      <div class="label">Logic Failures</div>
-      <div class="value ${failCount > 0 ? 'fail' : 'pass'}">${failCount}</div>
-    </div>
-    <div class="summary-card">
-      <div class="label">Compliance Rate</div>
-      <div class="value ${passCount === TOTAL_QUESTIONS ? 'pass' : 'fail'}">${Math.round((passCount / TOTAL_QUESTIONS) * 100)}%</div>
-    </div>
-    <div class="summary-card">
-      <div class="label">Taxonomy</div>
-      <div class="value ${taxonomyPass ? 'pass' : 'fail'}">${taxonomyPass ? 'PASS' : 'FAIL'}</div>
-    </div>
-  </div>
-
-  <div class="rule">
-    <strong>Verification Rules:</strong><br>
-    Q1-${INCORRECT_RANGE} (Incorrect Path): reflection2Target must equal correctAnswer<br>
-    Q${INCORRECT_RANGE + 1}-${TOTAL_QUESTIONS} (Correct Path): reflection2Target must NOT equal selectedAnswer
-  </div>
-
-  <table>
-    <thead>
-      <tr>
-        <th>Q#</th>
-        <th>Path</th>
-        <th>Selected</th>
-        <th>Correct</th>
-        <th>R2 Target</th>
-        <th>Expected</th>
-        <th>Logic</th>
-        <th>Best Traps</th>
-        <th>Tags</th>
-      </tr>
-    </thead>
-    <tbody>
-      ${htmlRows}
-    </tbody>
-  </table>
-
-  <div class="taxonomy">
-    <h3>Taxonomy Sync Report (${uniqueTags.length} unique tags)</h3>
-    ${taxonomyReport.map(t => `<span class="tag">${t}</span>`).join('\n')}
-    ${uniqueTags.length === 0 ? '<p style="color:#94a3b8;font-size:12px">No tags emitted (questions may lack choice-level explanations)</p>' : ''}
-  </div>
-</body>
-</html>`;
-
-  const htmlPath = path.join(SCREENSHOT_DIR, 'audit_full_report.html');
-  fs.writeFileSync(htmlPath, evidenceHtml, 'utf-8');
-
   if (page) {
     await page.setContent(evidenceHtml, { waitUntil: 'networkidle' });
     await page.screenshot({
@@ -418,100 +532,27 @@ async function main() {
       fullPage: true,
     });
     console.log(`Full report screenshot saved.`);
-
-    for (const row of auditRows) {
-      const status = row.logicMatch === 'YES' ? 'PASS' : 'FAIL';
-      const filename = `audit_Q${String(row.questionNumber).padStart(2, '0')}_${status}_${row.reflection2Target}.png`;
-
-      const qHtml = `<!DOCTYPE html>
-<html>
-<head>
-  <meta charset="utf-8">
-  <style>
-    body { font-family: 'JetBrains Mono', monospace; background: #0a0a0a; color: #e5e5e5; margin: 0; padding: 32px; }
-    h1 { color: #60a5fa; font-size: 22px; }
-    .badge { display: inline-block; padding: 4px 16px; border-radius: 4px; font-size: 18px; font-weight: bold; margin-bottom: 16px; }
-    .badge-pass { background: #052e16; color: #4ade80; border: 1px solid #166534; }
-    .badge-fail { background: #2a0a0a; color: #f87171; border: 1px solid #7f1d1d; }
-    .field { margin: 8px 0; }
-    .label { color: #64748b; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; }
-    .value { font-size: 20px; margin-top: 2px; }
-    .highlight { color: #60a5fa; font-weight: bold; }
-    .grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; margin-top: 16px; }
-    .card { background: #1e1e1e; border: 1px solid #333; border-radius: 8px; padding: 16px; }
-  </style>
-</head>
-<body>
-  <h1>Question ${row.questionNumber} / ${TOTAL_QUESTIONS}</h1>
-  <div class="badge ${status === 'PASS' ? 'badge-pass' : 'badge-fail'}">${status}</div>
-  <div class="field">
-    <div class="label">Path</div>
-    <div class="value">${row.isCorrect ? 'CORRECT' : 'INCORRECT'} answer selected</div>
-  </div>
-  <div class="grid">
-    <div class="card">
-      <div class="label">User Selected</div>
-      <div class="value highlight">${row.userChoice}</div>
-    </div>
-    <div class="card">
-      <div class="label">Correct Answer</div>
-      <div class="value">${row.correctAnswer}</div>
-    </div>
-    <div class="card">
-      <div class="label">Reflection 2 Target</div>
-      <div class="value highlight">${row.reflection2Target}</div>
-    </div>
-  </div>
-  <div class="grid" style="grid-template-columns:1fr 1fr">
-    <div class="card">
-      <div class="label">Expected Target</div>
-      <div class="value">${row.expectedTarget}</div>
-    </div>
-    <div class="card">
-      <div class="label">Best Trap Answers</div>
-      <div class="value" style="font-size:14px">${row.bestTrapAnswers}</div>
-    </div>
-  </div>
-  <div class="card" style="margin-top:16px">
-    <div class="label">Verification Rule</div>
-    <div class="value" style="font-size:14px">${!row.isCorrect
-        ? `Target (${row.reflection2Target}) == Correct (${row.correctAnswer}) -> ${row.reflection2Target === row.correctAnswer ? 'PASS' : 'FAIL'}`
-        : `Target (${row.reflection2Target}) != Selected (${row.userChoice}) -> ${row.reflection2Target !== row.userChoice ? 'PASS' : 'FAIL'}`
-      }</div>
-  </div>
-  <div class="card" style="margin-top:16px">
-    <div class="label">Tags Emitted</div>
-    <div class="value" style="font-size:12px">
-      Reflection: ${row.reflectionTags.join(', ') || 'none'}<br>
-      Wrong Choice: ${row.wrongChoiceTags.join(', ') || 'none'}<br>
-      Accepted: ${row.acceptedTagIds.join(', ') || 'none'}
-    </div>
-  </div>
-</body>
-</html>`;
-
-      await page.setContent(qHtml, { waitUntil: 'networkidle' });
-      await page.screenshot({
-        path: path.join(SCREENSHOT_DIR, filename),
-        fullPage: true,
-      });
-    }
-
     await browser!.close();
-    console.log(`Individual question screenshots saved to: ${SCREENSHOT_DIR}/`);
   }
   console.log(`HTML report saved to: ${htmlPath}\n`);
 
   console.log('='.repeat(80));
   console.log('AUDIT SUMMARY');
   console.log('='.repeat(80));
-  console.log(`Total Questions:     ${TOTAL_QUESTIONS}`);
-  console.log(`Logic Match (PASS):  ${passCount}`);
-  console.log(`Logic Fail:          ${failCount}`);
-  console.log(`Compliance Rate:     ${Math.round((passCount / TOTAL_QUESTIONS) * 100)}%`);
-  console.log(`Taxonomy Check:      ${taxonomyPass ? 'PASS' : 'FAIL'} (${uniqueTags.length} unique tags)`);
-  console.log(`CSV Report:          ${CSV_PATH}`);
-  console.log(`Screenshots:         ${SCREENSHOT_DIR}/`);
+  console.log(`Total Questions:          ${TOTAL_QUESTIONS}`);
+  console.log(`Logic Match (PASS):       ${passCount}`);
+  console.log(`Logic Fail:               ${failCount}`);
+  console.log(`Logic Compliance Rate:    ${Math.round((passCount / TOTAL_QUESTIONS) * 100)}%`);
+  console.log(`Hydration Score:          ${hydrationScore}%`);
+  console.log(`Choice Explanations:      ${choiceExplCount}/${TOTAL_QUESTIONS}`);
+  console.log(`Best Trap Defined:        ${bestTrapCount}/${TOTAL_QUESTIONS}`);
+  console.log(`Popularity Data:          ${popCount}/${TOTAL_QUESTIONS}`);
+  console.log(`Difficulty Bars:          ${diffBarsCount}/${TOTAL_QUESTIONS}`);
+  console.log(`R2 Matches BestTrap:      ${r2TrapMatchCount}/${r2TrapApplicable} (correct-path only)`);
+  console.log(`Questions with Tags:      ${taggedQuestions}/${TOTAL_QUESTIONS}`);
+  console.log(`Taxonomy Check:           ${taxonomyPass ? 'PASS' : 'FAIL'} (${uniqueTags.length} unique tags)`);
+  console.log(`CSV Report:               ${CSV_PATH}`);
+  console.log(`HTML Report:              ${htmlPath}`);
   console.log('='.repeat(80));
 
   if (failCount > 0) {
@@ -521,7 +562,11 @@ async function main() {
     }
   }
 
-  process.exit(failCount > 0 ? 1 : 0);
+  const coreMetadataScore = Math.round(((bestTrapCount + popCount + diffBarsCount) / (TOTAL_QUESTIONS * 3)) * 100);
+  const overallPass = failCount === 0 && coreMetadataScore >= 95;
+  console.log(`\nOverall Verdict: ${overallPass ? 'PASS' : 'FAIL'}`);
+  console.log(`  Logic: ${failCount === 0 ? 'PASS' : 'FAIL'} | Core Metadata (trap+pop+diff): ${coreMetadataScore}% | ChoiceExpl: ${choiceExplCount}/${TOTAL_QUESTIONS} (source-data limited)`);
+  process.exit(overallPass ? 0 : 1);
 }
 
 main().catch(err => {

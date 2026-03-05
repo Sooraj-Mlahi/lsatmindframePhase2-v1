@@ -510,13 +510,11 @@ export async function registerRoutes(
         .filter((id): id is string => id !== null);
 
       let nextQuestion: any;
+      const skipSeeds = req.headers['x-skip-seeds'] === 'true';
 
       if (session.sessionType === "LR") {
-        // DEV / TEST-only: if a seeded LR question with a best-trap marker exists for
-        // this environment/user, prefer returning it so acceptance tests can be
-        // deterministic. This is guarded by presence of x-test-user and NOT run in prod.
         const testUserHeader = (req.headers['x-test-user'] || req.headers['x-test-user'.toUpperCase()]) as string | undefined;
-        if (testUserHeader && process.env.NODE_ENV !== 'production') {
+        if (testUserHeader && !skipSeeds && process.env.NODE_ENV !== 'production') {
           const seeded = await prisma.lRQuestion.findFirst({
             where: {
               questionText: { startsWith: 'SEED-BEST-TRAP' },
@@ -524,7 +522,6 @@ export async function registerRoutes(
             },
           });
 
-          // Helpful debug in DEV: log whether a seeded LR was found for the test user
           if (process.env.NODE_ENV !== 'production') console.log(`[DEV SEED] session.next check for SEED-BEST-TRAP (user=${testUserHeader}) -> found=${!!seeded}`);
 
           if (seeded) {
@@ -536,11 +533,10 @@ export async function registerRoutes(
         // Get a random LR question that hasn't been answered by this user in ANY session
         const availableQuestions = await prisma.lRQuestion.findMany({
           where: {
-            id: {
-              notIn: answeredLRIds,
-            },
+            id: { notIn: answeredLRIds },
+            ...(skipSeeds ? { prepTest: { not: 'DEV' } } : {}),
           },
-          take: 20, // Get 20 to randomize from
+          take: 20,
         });
 
         if (availableQuestions.length === 0) {
@@ -566,7 +562,7 @@ export async function registerRoutes(
           .filter((id): id is string => id !== null);
 
         const testUserHeader = (req.headers['x-test-user'] || req.headers['x-test-user'.toUpperCase()]) as string | undefined;
-        if (testUserHeader && process.env.NODE_ENV !== 'production') {
+        if (testUserHeader && !skipSeeds && process.env.NODE_ENV !== 'production') {
           const seededPassage = await prisma.rCPassage.findFirst({
             where: {
               passageText: { startsWith: 'SEED-BEST-TRAP' },
@@ -584,9 +580,8 @@ export async function registerRoutes(
 
         const availablePassages = await prisma.rCPassage.findMany({
           where: {
-            id: {
-              notIn: usedPassageIds,
-            },
+            id: { notIn: usedPassageIds },
+            ...(skipSeeds ? { prepTest: { not: 'DEV' } } : {}),
           },
           include: {
             questions: true,
@@ -694,6 +689,9 @@ export async function registerRoutes(
           reflection2Target,
           batchId,
           snapshotBestTrapAnswers: sessionQuestion.snapshotBestTrapAnswers,
+          snapshotDifficultyBars: sessionQuestion.snapshotDifficultyBars,
+          choiceExplanationsPresent: !!question.choiceExplanations,
+          answerPopularityPresent: !!question.answerPopularity,
         });
       } else { // RC question
         const question = await prisma.rCQuestion.findUnique({
@@ -745,6 +743,9 @@ export async function registerRoutes(
           reflection2Target,
           batchId,
           snapshotBestTrapAnswers: sessionQuestion.snapshotBestTrapAnswers,
+          snapshotDifficultyBars: sessionQuestion.snapshotDifficultyBars,
+          choiceExplanationsPresent: !!question.choiceExplanations,
+          answerPopularityPresent: !!question.answerPopularity,
         });
       }
     } catch (error) {
