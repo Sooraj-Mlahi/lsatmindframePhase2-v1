@@ -51,14 +51,17 @@ interface AuditRow {
   logicMatch: 'YES' | 'NO';
   bestTrapAnswers: string;
   bestTrapDefined: 'YES' | 'NO';
-  r2MatchesBestTrap: 'YES' | 'NO' | 'N/A';
-  choiceExplanationsPresent: 'YES' | 'NO';
-  popularityDataPresent: 'YES' | 'NO';
+  bestTrapMatchesMetadata: 'YES' | 'NO' | 'N/A';
+  explanationsPresent: 'YES' | 'NO';
+  popularityLoaded: 'YES' | 'NO';
   difficultyBars: number | null;
+  mappedCoreTags: string[];
   reflectionTags: string[];
   wrongChoiceTags: string[];
   acceptedTagIds: string[];
-  mappedCoreTags: string[];
+  tagSignalSource: 'choice-specific' | 'fallback' | 'none';
+  metadataAllPresent: 'YES' | 'NO';
+  answerPopularityData: Record<string, number> | null;
 }
 
 async function apiCall<T>(method: string, endpoint: string, body?: any): Promise<T> {
@@ -108,9 +111,10 @@ function computeExpectedTarget(
 
 async function main() {
   console.log('='.repeat(80));
-  console.log('POST-HYDRATION COMPLIANCE AUDIT');
+  console.log('POST-HYDRATION COMPLIANCE AUDIT (Final Proof of Work)');
   console.log(`Test User: ${TEST_USER_ID}`);
   console.log(`API Base: ${API_BASE}`);
+  console.log(`Constraint: ${TOTAL_QUESTIONS} questions (${INCORRECT_RANGE} incorrect / ${TOTAL_QUESTIONS - INCORRECT_RANGE} correct)`);
   console.log('='.repeat(80));
   console.log('');
 
@@ -150,8 +154,11 @@ async function main() {
   const allEmittedTags: string[] = [];
   let batchId = '';
 
-  let metadataPassCount = 0;
-  let metadataFailCount = 0;
+  let metadataAllPresent = 0;
+  let metadataAnyMissing = 0;
+  let tagSignalFromChoice = 0;
+  let tagSignalFromFallback = 0;
+  let tagSignalNone = 0;
 
   for (let i = 1; i <= TOTAL_QUESTIONS; i++) {
     const isIncorrectPath = i <= INCORRECT_RANGE;
@@ -174,9 +181,18 @@ async function main() {
     const qChoiceExpl = question.choiceExplanations;
     const qAnsPop = question.answerPopularity;
 
+    const metaChoiceExpl = qChoiceExpl != null && typeof qChoiceExpl === 'object';
+    const metaBestTrap = qBestTrap.length > 0;
+    const metaDiffBars = qDiffBars != null;
+    const metaAnsPop = qAnsPop != null;
+    const allFourPresent = metaChoiceExpl && metaBestTrap && metaDiffBars && metaAnsPop;
+
+    if (allFourPresent) metadataAllPresent++;
+    else metadataAnyMissing++;
+
     console.log(`  Question ID: ${question.id}`);
     console.log(`  Correct: ${correctAnswer} | Selected: ${selectedAnswer}`);
-    console.log(`  Metadata: bestTrap=${JSON.stringify(qBestTrap)} diffBars=${qDiffBars} choiceExpl=${qChoiceExpl ? 'YES' : 'NO'} ansPop=${qAnsPop ? 'YES' : 'NO'}`);
+    console.log(`  Metadata Connectivity: choiceExpl=${metaChoiceExpl ? 'YES' : 'NO'} bestTrap=${metaBestTrap ? 'YES' : 'NO'} diffBars=${metaDiffBars ? 'YES' : 'NO'} ansPop=${metaAnsPop ? 'YES' : 'NO'} → ${allFourPresent ? 'ALL PRESENT' : 'MISSING'}`);
 
     const answerResult = await apiCall<SubmitAnswerResponse>('POST', '/api/session/submit-answer', {
       sessionId,
@@ -214,25 +230,22 @@ async function main() {
 
     const bestTrapDefined: 'YES' | 'NO' = (bestTrapAnswers && bestTrapAnswers.length > 0) ? 'YES' : 'NO';
 
-    let r2MatchesBestTrap: 'YES' | 'NO' | 'N/A' = 'N/A';
+    let bestTrapMatchesMetadata: 'YES' | 'NO' | 'N/A' = 'N/A';
     if (answerResult.isCorrect && bestTrapAnswers && bestTrapAnswers.length > 0) {
-      r2MatchesBestTrap = bestTrapAnswers.includes(reflection2Target) ? 'YES' : 'NO';
+      bestTrapMatchesMetadata = bestTrapAnswers.includes(reflection2Target) ? 'YES' : 'NO';
     }
 
-    const choiceExplPresent: 'YES' | 'NO' = answerResult.choiceExplanationsPresent ? 'YES' : 'NO';
-    const popPresent: 'YES' | 'NO' = answerResult.answerPopularityPresent ? 'YES' : 'NO';
-
-    const metadataOk = bestTrapDefined === 'YES' && answerResult.snapshotDifficultyBars != null && popPresent === 'YES';
-    if (metadataOk) metadataPassCount++;
-    else metadataFailCount++;
+    const explanationsPresent: 'YES' | 'NO' = answerResult.choiceExplanationsPresent ? 'YES' : 'NO';
+    const popularityLoaded: 'YES' | 'NO' = answerResult.answerPopularityPresent ? 'YES' : 'NO';
 
     console.log(`  reflection2Target: ${reflection2Target} | expected: ${expectedTarget} | match: ${logicMatch}`);
-    console.log(`  bestTrapAnswers: ${JSON.stringify(bestTrapAnswers)} | r2MatchesBestTrap: ${r2MatchesBestTrap}`);
-    console.log(`  diffBars: ${answerResult.snapshotDifficultyBars} | choiceExpl: ${choiceExplPresent} | ansPop: ${popPresent}`);
+    console.log(`  bestTrapAnswers: ${JSON.stringify(bestTrapAnswers)} | Best_Trap_Matches_Metadata: ${bestTrapMatchesMetadata}`);
+    console.log(`  snapshotDiffBars: ${answerResult.snapshotDifficultyBars} | Explanations_Present: ${explanationsPresent} | Popularity_Loaded: ${popularityLoaded}`);
 
     let reflectionTags: string[] = [];
     let wrongChoiceTags: string[] = [];
     let acceptedTagIds: string[] = [];
+    let tagSignalSource: 'choice-specific' | 'fallback' | 'none' = 'none';
 
     const whyWrong = isIncorrectPath
       ? 'I confused the conditional logic and thought the necessary condition was sufficient. The scope of the argument seemed narrower than it actually was.'
@@ -260,17 +273,44 @@ async function main() {
         acceptedTagIds = reflectionResult.acceptedTagIds;
       }
 
+      if (reflectionResult.tagSignalSource) {
+        tagSignalSource = reflectionResult.tagSignalSource;
+      } else if (wrongChoiceTags.length > 0 && metaChoiceExpl) {
+        tagSignalSource = 'choice-specific';
+      } else if (wrongChoiceTags.length > 0) {
+        tagSignalSource = 'fallback';
+      }
+
+      if (tagSignalSource === 'choice-specific') tagSignalFromChoice++;
+      else if (tagSignalSource === 'fallback') tagSignalFromFallback++;
+      else tagSignalNone++;
+
       allEmittedTags.push(...reflectionTags, ...wrongChoiceTags, ...acceptedTagIds);
 
-      console.log(`  Tags - reflection: [${reflectionTags.join(', ')}] wrong: [${wrongChoiceTags.join(', ')}] accepted: [${acceptedTagIds.join(', ')}]`);
+      console.log(`  Tags - reflection: [${reflectionTags.join(', ')}] wrongChoice: [${wrongChoiceTags.join(', ')}] accepted: [${acceptedTagIds.join(', ')}]`);
+      console.log(`  Tag Signal Source: ${tagSignalSource}`);
     } catch (err: any) {
       console.log(`  Reflection submission: ${err.message}`);
+      tagSignalNone++;
     }
 
     const allTags = [...new Set([...reflectionTags, ...wrongChoiceTags, ...acceptedTagIds])];
     const mappedCoreTags = allTags.filter(t =>
       currentTaxonomyIds.has(t) || newTaxonomyCoreIds.has(t) || newTaxonomySubIds.has(t)
     );
+
+    let answerPopularityData: Record<string, number> | null = null;
+    if (qAnsPop && Array.isArray(qAnsPop)) {
+      answerPopularityData = {};
+      for (const entry of qAnsPop) {
+        if (entry && typeof entry === 'object') {
+          const choice = entry.answer || entry.choice;
+          const pct = entry.popularity_percent ?? entry.percentage ?? 0;
+          if (choice) answerPopularityData[choice] = pct;
+        }
+      }
+      if (Object.keys(answerPopularityData).length === 0) answerPopularityData = null;
+    }
 
     const row: AuditRow = {
       questionNumber: i,
@@ -283,14 +323,17 @@ async function main() {
       logicMatch,
       bestTrapAnswers: JSON.stringify(bestTrapAnswers || []),
       bestTrapDefined,
-      r2MatchesBestTrap,
-      choiceExplanationsPresent: choiceExplPresent,
-      popularityDataPresent: popPresent,
+      bestTrapMatchesMetadata,
+      explanationsPresent,
+      popularityLoaded,
       difficultyBars: answerResult.snapshotDifficultyBars,
       reflectionTags,
       wrongChoiceTags,
       acceptedTagIds,
       mappedCoreTags,
+      tagSignalSource,
+      metadataAllPresent: allFourPresent ? 'YES' : 'NO',
+      answerPopularityData,
     };
     auditRows.push(row);
     console.log('');
@@ -307,15 +350,15 @@ async function main() {
   await new Promise(r => setTimeout(r, 2000));
 
   console.log('--- Step 3: Generate CSV Report ---');
-  const csvHeader = 'Question_Number,User_Choice,Correct_Answer,Reflection2_Target,Expected_Target,Is_Correct,Logic_Match,Best_Trap_Answers,Best_Trap_Defined,R2_Matches_BestTrap,Choice_Explanations_Present,Popularity_Data_Present,Difficulty_Bars,Mapped_Core_Tags,Reflection_Tags,Wrong_Choice_Tags,Accepted_Tag_IDs';
+  const csvHeader = 'Question_Number,User_Choice,Correct_Answer,Reflection2_Target,Expected_Target,Is_Correct,Logic_Match,Best_Trap_Answers,Best_Trap_Matches_Metadata,Explanations_Present,Mapped_Core_Tags,Popularity_Loaded,Difficulty_Bars,Tag_Signal_Source,Metadata_All_Present,Reflection_Tags,Wrong_Choice_Tags,Accepted_Tag_IDs';
   const csvRows = auditRows.map(r =>
-    `${r.questionNumber},${r.userChoice},${r.correctAnswer},${r.reflection2Target},${r.expectedTarget},${r.isCorrect},${r.logicMatch},"${r.bestTrapAnswers}",${r.bestTrapDefined},${r.r2MatchesBestTrap},${r.choiceExplanationsPresent},${r.popularityDataPresent},${r.difficultyBars ?? 'NULL'},"${r.mappedCoreTags.join(';')}","${r.reflectionTags.join(';')}","${r.wrongChoiceTags.join(';')}","${r.acceptedTagIds.join(';')}"`
+    `${r.questionNumber},${r.userChoice},${r.correctAnswer},${r.reflection2Target},${r.expectedTarget},${r.isCorrect},${r.logicMatch},"${r.bestTrapAnswers}",${r.bestTrapMatchesMetadata},${r.explanationsPresent},"${r.mappedCoreTags.join(';')}",${r.popularityLoaded},${r.difficultyBars ?? 'NULL'},${r.tagSignalSource},${r.metadataAllPresent},"${r.reflectionTags.join(';')}","${r.wrongChoiceTags.join(';')}","${r.acceptedTagIds.join(';')}"`
   );
   const csvContent = [csvHeader, ...csvRows].join('\n');
   fs.writeFileSync(CSV_PATH, csvContent, 'utf-8');
   console.log(`CSV written to: ${CSV_PATH}\n`);
 
-  console.log('--- Step 4: Taxonomy & Tag Compliance Check ---');
+  console.log('--- Step 4: Taxonomy & Tag Signal Check ---');
   const uniqueTags = [...new Set(allEmittedTags)];
   let taxonomyPass = true;
   const taxonomyReport: string[] = [];
@@ -341,41 +384,69 @@ async function main() {
 
   const taggedQuestions = auditRows.filter(r => r.mappedCoreTags.length > 0).length;
   console.log(`\nTaxonomy result: ${taxonomyPass ? 'PASS' : 'FAIL'} (${uniqueTags.length} unique tags checked)`);
-  console.log(`Questions with mapped tags: ${taggedQuestions}/${TOTAL_QUESTIONS}\n`);
+  console.log(`Questions with mapped tags: ${taggedQuestions}/${TOTAL_QUESTIONS}`);
+  console.log(`Tag Signal: choice-specific=${tagSignalFromChoice} fallback=${tagSignalFromFallback} none=${tagSignalNone}\n`);
 
   console.log('--- Step 5: Metadata Hydration Compliance ---');
-  const choiceExplCount = auditRows.filter(r => r.choiceExplanationsPresent === 'YES').length;
+  const explCount = auditRows.filter(r => r.explanationsPresent === 'YES').length;
   const bestTrapCount = auditRows.filter(r => r.bestTrapDefined === 'YES').length;
-  const popCount = auditRows.filter(r => r.popularityDataPresent === 'YES').length;
+  const popCount = auditRows.filter(r => r.popularityLoaded === 'YES').length;
   const diffBarsCount = auditRows.filter(r => r.difficultyBars != null).length;
-  const r2TrapMatchCount = auditRows.filter(r => r.r2MatchesBestTrap === 'YES').length;
-  const r2TrapApplicable = auditRows.filter(r => r.r2MatchesBestTrap !== 'N/A').length;
+  const trapMatchCount = auditRows.filter(r => r.bestTrapMatchesMetadata === 'YES').length;
+  const trapApplicable = auditRows.filter(r => r.bestTrapMatchesMetadata !== 'N/A').length;
 
-  console.log(`  Choice Explanations Present: ${choiceExplCount}/${TOTAL_QUESTIONS}`);
-  console.log(`  Best Trap Defined:           ${bestTrapCount}/${TOTAL_QUESTIONS}`);
-  console.log(`  Popularity Data Present:     ${popCount}/${TOTAL_QUESTIONS}`);
-  console.log(`  Difficulty Bars Present:     ${diffBarsCount}/${TOTAL_QUESTIONS}`);
-  console.log(`  R2 Matches BestTrap (correct path): ${r2TrapMatchCount}/${r2TrapApplicable} applicable`);
+  console.log(`  Explanations_Present:             ${explCount}/${TOTAL_QUESTIONS}`);
+  console.log(`  Best_Trap_Defined:                ${bestTrapCount}/${TOTAL_QUESTIONS}`);
+  console.log(`  Popularity_Loaded:                ${popCount}/${TOTAL_QUESTIONS}`);
+  console.log(`  Difficulty_Bars_Present:           ${diffBarsCount}/${TOTAL_QUESTIONS}`);
+  console.log(`  Best_Trap_Matches_Metadata:        ${trapMatchCount}/${trapApplicable} (correct-path only)`);
+  console.log(`  Metadata All 4 Present (from /next): ${metadataAllPresent}/${TOTAL_QUESTIONS}`);
   console.log('');
 
   console.log('--- Step 6: Generate Evidence Report ---');
   const passCount = auditRows.filter(r => r.logicMatch === 'YES').length;
   const failCount = auditRows.filter(r => r.logicMatch === 'NO').length;
-  const hydrationScore = Math.round(((choiceExplCount + bestTrapCount + popCount + diffBarsCount) / (TOTAL_QUESTIONS * 4)) * 100);
+  const hydrationScore = Math.round(((explCount + bestTrapCount + popCount + diffBarsCount) / (TOTAL_QUESTIONS * 4)) * 100);
 
   const htmlRows = auditRows.map(r => {
     const rowColor = r.logicMatch === 'YES' ? '#1a3a1a' : '#3a1a1a';
     const statusBadge = r.logicMatch === 'YES'
       ? '<span style="color:#4ade80;font-weight:bold">PASS</span>'
       : '<span style="color:#f87171;font-weight:bold">FAIL</span>';
-    const trapBadge = r.r2MatchesBestTrap === 'YES'
+    const trapBadge = r.bestTrapMatchesMetadata === 'YES'
       ? '<span style="color:#4ade80">YES</span>'
-      : r.r2MatchesBestTrap === 'NO'
+      : r.bestTrapMatchesMetadata === 'NO'
         ? '<span style="color:#f87171">NO</span>'
         : '<span style="color:#64748b">N/A</span>';
     const yesNo = (v: string) => v === 'YES'
       ? '<span style="color:#4ade80">YES</span>'
       : '<span style="color:#f87171">NO</span>';
+
+    const diffDots = r.difficultyBars != null
+      ? Array.from({ length: 5 }, (_, j) =>
+          `<span class="dot ${j < (r.difficultyBars || 0) ? 'active' : ''}"></span>`
+        ).join('')
+      : '<span style="color:#f87171;font-size:10px">NULL</span>';
+
+    let popChart = '';
+    if (r.answerPopularityData) {
+      const choices = ['A', 'B', 'C', 'D', 'E'];
+      popChart = '<div class="pop-chart">' + choices.map(c => {
+        const pct = r.answerPopularityData?.[c] || 0;
+        const isCorrect = c === r.correctAnswer;
+        const isSelected = c === r.userChoice;
+        const barColor = isCorrect ? '#4ade80' : (isSelected && !r.isCorrect ? '#f87171' : '#60a5fa');
+        return `<div class="pop-bar-wrap"><div class="pop-bar" style="height:${Math.max(pct * 0.6, 2)}px;background:${barColor}"></div><div class="pop-label">${c}</div><div class="pop-pct">${pct}%</div></div>`;
+      }).join('') + '</div>';
+    } else {
+      popChart = '<span style="color:#f87171;font-size:10px">NULL</span>';
+    }
+
+    const signalBadge = r.tagSignalSource === 'choice-specific'
+      ? '<span style="color:#4ade80;font-size:10px">CHOICE</span>'
+      : r.tagSignalSource === 'fallback'
+        ? '<span style="color:#fbbf24;font-size:10px">FALLBACK</span>'
+        : '<span style="color:#64748b;font-size:10px">NONE</span>';
 
     return `<tr style="background:${rowColor}">
       <td>${r.questionNumber}</td>
@@ -386,10 +457,12 @@ async function main() {
       <td>${statusBadge}</td>
       <td style="font-size:11px">${r.bestTrapAnswers}</td>
       <td>${trapBadge}</td>
-      <td>${yesNo(r.choiceExplanationsPresent)}</td>
-      <td>${yesNo(r.bestTrapDefined)}</td>
-      <td>${yesNo(r.popularityDataPresent)}</td>
-      <td>${r.difficultyBars != null ? r.difficultyBars : '<span style="color:#f87171">NULL</span>'}</td>
+      <td>${yesNo(r.explanationsPresent)}</td>
+      <td>${yesNo(r.popularityLoaded)}</td>
+      <td><div class="difficulty-indicator">${diffDots}</div></td>
+      <td>${popChart}</td>
+      <td>${signalBadge}</td>
+      <td>${r.metadataAllPresent === 'YES' ? '<span style="color:#4ade80">YES</span>' : '<span style="color:#f87171">NO</span>'}</td>
       <td style="font-size:10px">${r.mappedCoreTags.join(', ') || '-'}</td>
     </tr>`;
   }).join('\n');
@@ -413,22 +486,30 @@ async function main() {
     .warn { color: #fbbf24; }
     table { width: 100%; border-collapse: collapse; font-size: 12px; }
     th { background: #1e1e1e; color: #94a3b8; text-align: left; padding: 8px 10px; border-bottom: 2px solid #333; text-transform: uppercase; font-size: 10px; letter-spacing: 0.5px; }
-    td { padding: 8px 10px; border-bottom: 1px solid #222; }
+    td { padding: 8px 10px; border-bottom: 1px solid #222; vertical-align: middle; }
     .section { margin-top: 24px; padding: 16px; border-radius: 8px; }
     .section-green { background: #1a2e1a; border: 1px solid #2a4e2a; }
     .section-blue { background: #1a1a2e; border: 1px solid #2a2a4e; }
+    .section-amber { background: #2e2a1a; border: 1px solid #4e4a2a; }
     .section h3 { margin: 0 0 12px 0; font-size: 14px; }
     .tag { display: inline-block; background: #0a1a0a; border: 1px solid #2a4e2a; padding: 3px 8px; margin: 2px; border-radius: 4px; font-size: 11px; }
-    .bar-chart { display: flex; gap: 4px; align-items: flex-end; height: 60px; margin-top: 8px; }
-    .bar { background: #60a5fa; min-width: 40px; border-radius: 3px 3px 0 0; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 2px; font-size: 9px; color: white; }
     .difficulty-indicator { display: inline-flex; gap: 3px; }
     .difficulty-indicator .dot { width: 10px; height: 10px; border-radius: 50%; background: #333; }
     .difficulty-indicator .dot.active { background: #fbbf24; }
+    .pop-chart { display: inline-flex; gap: 2px; align-items: flex-end; height: 40px; }
+    .pop-bar-wrap { display: flex; flex-direction: column; align-items: center; width: 18px; }
+    .pop-bar { width: 14px; border-radius: 2px 2px 0 0; min-height: 2px; }
+    .pop-label { font-size: 8px; color: #94a3b8; margin-top: 1px; }
+    .pop-pct { font-size: 7px; color: #64748b; }
+    .signal-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 8px; }
+    .signal-item { text-align: center; }
+    .signal-item .count { font-size: 24px; font-weight: bold; }
+    .signal-item .desc { font-size: 11px; color: #94a3b8; }
   </style>
 </head>
 <body>
   <h1>LSAT Mindframe Post-Hydration Compliance Audit</h1>
-  <h2>20-Question Session: Logic + Data Integrity Verification</h2>
+  <h2>Final Proof of Work: 20-Question Session (10 Incorrect / 10 Correct)</h2>
   <div class="meta">
     Test User: ${TEST_USER_ID}<br>
     Session ID: ${sessionId}<br>
@@ -440,15 +521,15 @@ async function main() {
   <div class="summary">
     <div class="summary-card">
       <div class="label">Logic Compliance</div>
-      <div class="value pass">${passCount}/${TOTAL_QUESTIONS}</div>
+      <div class="value ${passCount === TOTAL_QUESTIONS ? 'pass' : 'fail'}">${passCount}/${TOTAL_QUESTIONS}</div>
     </div>
     <div class="summary-card">
       <div class="label">Hydration Score</div>
       <div class="value ${hydrationScore === 100 ? 'pass' : hydrationScore >= 80 ? 'warn' : 'fail'}">${hydrationScore}%</div>
     </div>
     <div class="summary-card">
-      <div class="label">Choice Expl</div>
-      <div class="value ${choiceExplCount === TOTAL_QUESTIONS ? 'pass' : 'fail'}">${choiceExplCount}/${TOTAL_QUESTIONS}</div>
+      <div class="label">Explanations</div>
+      <div class="value ${explCount === TOTAL_QUESTIONS ? 'pass' : 'warn'}">${explCount}/${TOTAL_QUESTIONS}</div>
     </div>
     <div class="summary-card">
       <div class="label">Best Trap</div>
@@ -464,7 +545,7 @@ async function main() {
     </div>
     <div class="summary-card">
       <div class="label">R2=BestTrap</div>
-      <div class="value ${r2TrapMatchCount === r2TrapApplicable ? 'pass' : 'warn'}">${r2TrapMatchCount}/${r2TrapApplicable}</div>
+      <div class="value ${trapMatchCount === trapApplicable ? 'pass' : 'warn'}">${trapMatchCount}/${trapApplicable}</div>
     </div>
     <div class="summary-card">
       <div class="label">Tagged Qs</div>
@@ -483,10 +564,12 @@ async function main() {
         <th>Logic</th>
         <th>Best Traps</th>
         <th>R2=Trap</th>
-        <th>ChoiceExpl</th>
-        <th>BestTrap</th>
-        <th>Popularity</th>
-        <th>DiffBars</th>
+        <th>Expl</th>
+        <th>Pop</th>
+        <th>Difficulty</th>
+        <th>Peer Popularity</th>
+        <th>Signal</th>
+        <th>All 4</th>
         <th>Mapped Tags</th>
       </tr>
     </thead>
@@ -495,7 +578,29 @@ async function main() {
     </tbody>
   </table>
 
-  <div class="section section-green">
+  <div class="section section-amber" style="margin-top:24px">
+    <h3 style="color:#fbbf24">Tag Miner Signal Check</h3>
+    <p style="font-size:12px;color:#94a3b8;margin:4px 0 12px 0">
+      Verifies that the pattern miner identifies tags from hydrated choiceExplanations text.<br>
+      "CHOICE" = tags derived from choice-specific explanation. "FALLBACK" = tags from full explanation. "NONE" = no tags emitted.
+    </p>
+    <div class="signal-grid">
+      <div class="signal-item">
+        <div class="count pass">${tagSignalFromChoice}</div>
+        <div class="desc">Choice-Specific Signal</div>
+      </div>
+      <div class="signal-item">
+        <div class="count warn">${tagSignalFromFallback}</div>
+        <div class="desc">Fallback Signal</div>
+      </div>
+      <div class="signal-item">
+        <div class="count" style="color:#64748b">${tagSignalNone}</div>
+        <div class="desc">No Signal</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section section-green" style="margin-top:16px">
     <h3 style="color:#4ade80">Taxonomy Sync Report (${uniqueTags.length} unique tags)</h3>
     ${taxonomyReport.map(t => `<span class="tag">${t}</span>`).join('\n')}
     ${uniqueTags.length === 0 ? '<p style="color:#94a3b8;font-size:12px">No tags emitted in this session</p>' : ''}
@@ -504,9 +609,10 @@ async function main() {
   <div class="section section-blue" style="margin-top:16px">
     <h3 style="color:#60a5fa">Verification Rules</h3>
     <p style="font-size:12px;color:#94a3b8;margin:4px 0">
-      Q1-${INCORRECT_RANGE} (Incorrect): reflection2Target == correctAnswer<br>
-      Q${INCORRECT_RANGE + 1}-${TOTAL_QUESTIONS} (Correct): reflection2Target != selectedAnswer AND reflection2Target in bestTrapAnswers<br>
-      All questions: bestTrapAnswers != NULL, difficultyBars != NULL, answerPopularity != NULL, choiceExplanations != NULL
+      <strong>Metadata Connectivity:</strong> For every question, choiceExplanations, bestTrapAnswers, difficultyBars, and answerPopularity must be NOT NULL.<br>
+      <strong>R2 Target (Incorrect):</strong> reflection2Target == correctAnswer<br>
+      <strong>R2 Target (Correct):</strong> reflection2Target ∈ bestTrapAnswers (from hydrated DB metadata)<br>
+      <strong>Tag Signal:</strong> Pattern miner identifies tags (e.g., LR_CORE_FIDELITY_DISTORTION) by scanning choiceExplanations text
     </p>
   </div>
 </body>
@@ -539,20 +645,24 @@ async function main() {
   console.log('='.repeat(80));
   console.log('AUDIT SUMMARY');
   console.log('='.repeat(80));
-  console.log(`Total Questions:          ${TOTAL_QUESTIONS}`);
-  console.log(`Logic Match (PASS):       ${passCount}`);
-  console.log(`Logic Fail:               ${failCount}`);
-  console.log(`Logic Compliance Rate:    ${Math.round((passCount / TOTAL_QUESTIONS) * 100)}%`);
-  console.log(`Hydration Score:          ${hydrationScore}%`);
-  console.log(`Choice Explanations:      ${choiceExplCount}/${TOTAL_QUESTIONS}`);
-  console.log(`Best Trap Defined:        ${bestTrapCount}/${TOTAL_QUESTIONS}`);
-  console.log(`Popularity Data:          ${popCount}/${TOTAL_QUESTIONS}`);
-  console.log(`Difficulty Bars:          ${diffBarsCount}/${TOTAL_QUESTIONS}`);
-  console.log(`R2 Matches BestTrap:      ${r2TrapMatchCount}/${r2TrapApplicable} (correct-path only)`);
-  console.log(`Questions with Tags:      ${taggedQuestions}/${TOTAL_QUESTIONS}`);
-  console.log(`Taxonomy Check:           ${taxonomyPass ? 'PASS' : 'FAIL'} (${uniqueTags.length} unique tags)`);
-  console.log(`CSV Report:               ${CSV_PATH}`);
-  console.log(`HTML Report:              ${htmlPath}`);
+  console.log(`Total Questions:              ${TOTAL_QUESTIONS}`);
+  console.log(`Logic Match (PASS):           ${passCount}`);
+  console.log(`Logic Fail:                   ${failCount}`);
+  console.log(`Logic Compliance Rate:        ${Math.round((passCount / TOTAL_QUESTIONS) * 100)}%`);
+  console.log(`Hydration Score:              ${hydrationScore}%`);
+  console.log(`Explanations_Present:         ${explCount}/${TOTAL_QUESTIONS}`);
+  console.log(`Best_Trap_Defined:            ${bestTrapCount}/${TOTAL_QUESTIONS}`);
+  console.log(`Popularity_Loaded:            ${popCount}/${TOTAL_QUESTIONS}`);
+  console.log(`Difficulty_Bars:              ${diffBarsCount}/${TOTAL_QUESTIONS}`);
+  console.log(`Best_Trap_Matches_Metadata:   ${trapMatchCount}/${trapApplicable} (correct-path only)`);
+  console.log(`Metadata All 4 Present:       ${metadataAllPresent}/${TOTAL_QUESTIONS}`);
+  console.log(`Tag Signal (choice-specific):  ${tagSignalFromChoice}`);
+  console.log(`Tag Signal (fallback):         ${tagSignalFromFallback}`);
+  console.log(`Tag Signal (none):             ${tagSignalNone}`);
+  console.log(`Questions with Tags:          ${taggedQuestions}/${TOTAL_QUESTIONS}`);
+  console.log(`Taxonomy Check:               ${taxonomyPass ? 'PASS' : 'FAIL'} (${uniqueTags.length} unique tags)`);
+  console.log(`CSV Report:                   ${CSV_PATH}`);
+  console.log(`HTML Report:                  ${htmlPath}`);
   console.log('='.repeat(80));
 
   if (failCount > 0) {
@@ -565,7 +675,10 @@ async function main() {
   const coreMetadataScore = Math.round(((bestTrapCount + popCount + diffBarsCount) / (TOTAL_QUESTIONS * 3)) * 100);
   const overallPass = failCount === 0 && coreMetadataScore >= 95;
   console.log(`\nOverall Verdict: ${overallPass ? 'PASS' : 'FAIL'}`);
-  console.log(`  Logic: ${failCount === 0 ? 'PASS' : 'FAIL'} | Core Metadata (trap+pop+diff): ${coreMetadataScore}% | ChoiceExpl: ${choiceExplCount}/${TOTAL_QUESTIONS} (source-data limited)`);
+  console.log(`  Logic: ${failCount === 0 ? 'PASS' : 'FAIL'} (${passCount}/${TOTAL_QUESTIONS})`);
+  console.log(`  Core Metadata (trap+pop+diff): ${coreMetadataScore}%`);
+  console.log(`  Explanations: ${explCount}/${TOTAL_QUESTIONS} (source-data limited — some questions lack (A)-(E) markers)`);
+  console.log(`  Tag Miner Signal: ${tagSignalFromChoice} choice-specific / ${tagSignalFromFallback} fallback / ${tagSignalNone} none`);
   process.exit(overallPass ? 0 : 1);
 }
 

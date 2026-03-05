@@ -48,6 +48,7 @@ Preferred communication style: Simple, everyday language.
 - Seeded into PostgreSQL via scripts in `server/scripts/` and `server/seed.ts`
 - Questions include stimuli, answer choices, correct answers, explanations, choice-level explanations, difficulty bars, best trap answers, and question type classifications
 - **Hydration script** (`scripts/hydrate-questions.ts`): Bulk-populates `explanation`, `choiceExplanations`, `bestTrapAnswers`, `percentCorrect`, `difficultyBars`, and `answerPopularity` from batch JSONs (LRbatch1/2, RCbatch1/2) and metadata JSON. Matches via PrepTest + section_number (Roman→Int) + question_number. Uses bulk SQL UPDATE with VALUES for performance. 1551/1557 questions hydrated (6 DEV questions skipped)
+- **Post-hydration audit** (`scripts/full-session-audit.ts`): Runs a 20-question session (10 incorrect / 10 correct) verifying metadata connectivity (choiceExplanations, bestTrapAnswers, difficultyBars, answerPopularity NOT NULL), R2 target logic (incorrect→correctAnswer, correct→bestTrapAnswers), tag miner signal check (choice-specific vs fallback), and generates CSV + HTML evidence report with Peer Popularity bar charts and Difficulty indicator dots. CSV columns: Best_Trap_Matches_Metadata, Explanations_Present, Mapped_Core_Tags, Popularity_Loaded, Tag_Signal_Source
 
 ### Build & Deployment
 - **Dev**: `tsx server/index.ts` with Vite dev server middleware (HMR)

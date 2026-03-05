@@ -801,9 +801,13 @@ export async function registerRoutes(
         );
 
         const selectedChoice = (sessionQuestion.selectedAnswer || "").toUpperCase() as keyof ChoiceExplanations;
+        const usedChoiceSpecific = !!(choiceExplanations?.[selectedChoice]);
         systemExplanationExcerpt = choiceExplanations?.[selectedChoice]?.substring(0, 500)
           || fullExplanation?.substring(0, 500)
           || undefined;
+        (sessionQuestion as any)._tagSignalSource = wrongChoiceTags.length > 0
+          ? (usedChoiceSpecific ? 'choice-specific' : 'fallback')
+          : 'none';
       }
 
       // Persist reflection data, deterministic tags, and REI tag weights
@@ -831,7 +835,10 @@ export async function registerRoutes(
         systemExplanationExcerpt: systemExplanationExcerpt ? systemExplanationExcerpt.substring(0, 80) + '...' : null,
       })}`);
 
-      res.json(updated);
+      res.json({
+        ...updated,
+        tagSignalSource: (sessionQuestion as any)._tagSignalSource || 'none',
+      });
     } catch (error) {
       if (error instanceof z.ZodError) {
         return res.status(400).json({ error: error.errors });
