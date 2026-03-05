@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>LSAT Mindframe - Full Session Compliance Audit</title>
+  <style>
+    body { font-family: 'JetBrains Mono', 'Courier New', monospace; background: #0a0a0a; color: #e5e5e5; margin: 0; padding: 32px; }
+    h1 { color: #60a5fa; font-size: 28px; margin-bottom: 4px; }
+    h2 { color: #94a3b8; font-size: 16px; font-weight: normal; margin-top: 0; }
+    .meta { color: #64748b; font-size: 13px; margin-bottom: 24px; }
+    .summary { display: flex; gap: 32px; margin-bottom: 24px; }
+    .summary-card { background: #1e1e1e; border: 1px solid #333; border-radius: 8px; padding: 16px 24px; }
+    .summary-card .label { color: #64748b; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; }
+    .summary-card .value { font-size: 32px; font-weight: bold; margin-top: 4px; }
+    .pass { color: #4ade80; }
+    .fail { color: #f87171; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th { background: #1e1e1e; color: #94a3b8; text-align: left; padding: 10px 12px; border-bottom: 2px solid #333; text-transform: uppercase; font-size: 11px; letter-spacing: 0.5px; }
+    td { padding: 10px 12px; border-bottom: 1px solid #222; }
+    .rule { margin-top: 24px; padding: 16px; background: #1a1a2e; border: 1px solid #2a2a4e; border-radius: 8px; font-size: 12px; color: #94a3b8; }
+    .rule strong { color: #60a5fa; }
+    .taxonomy { margin-top: 24px; padding: 16px; background: #1a2e1a; border: 1px solid #2a4e2a; border-radius: 8px; }
+    .taxonomy h3 { color: #4ade80; font-size: 14px; margin: 0 0 8px 0; }
+    .taxonomy .tag { display: inline-block; background: #0a1a0a; border: 1px solid #2a4e2a; padding: 3px 8px; margin: 2px; border-radius: 4px; font-size: 11px; }
+  </style>
+</head>
+<body>
+  <h1>LSAT Mindframe Compliance Audit</h1>
+  <h2>Reflection 2 Target Logic - Full 20-Question Session</h2>
+  <div class="meta">
+    Test User: 5b652e4d-a2e6-4063-bd4f-a1842cbe2a42<br>
+    Session ID: 78c26ad5-27ed-4011-a7f7-137a85d676a2<br>
+    Batch ID: 105761a5-cb03-457e-8d49-9fbfbb27aeb9<br>
+    Generated: 2026-03-05T08:29:00.614Z<br>
+    Questions 1-10: Deliberate incorrect answers | Questions 11-20: Correct answers
+  </div>
+
+  <div class="summary">
+    <div class="summary-card">
+      <div class="label">Logic Matches</div>
+      <div class="value pass">20/20</div>
+    </div>
+    <div class="summary-card">
+      <div class="label">Logic Failures</div>
+      <div class="value pass">0</div>
+    </div>
+    <div class="summary-card">
+      <div class="label">Compliance Rate</div>
+      <div class="value pass">100%</div>
+    </div>
+    <div class="summary-card">
+      <div class="label">Taxonomy</div>
+      <div class="value pass">PASS</div>
+    </div>
+  </div>
+
+  <div class="rule">
+    <strong>Verification Rules:</strong><br>
+    Q1-10 (Incorrect Path): reflection2Target must equal correctAnswer<br>
+    Q11-20 (Correct Path): reflection2Target must NOT equal selectedAnswer
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Q#</th>
+        <th>Path</th>
+        <th>Selected</th>
+        <th>Correct</th>
+        <th>R2 Target</th>
+        <th>Expected</th>
+        <th>Logic</th>
+        <th>Best Traps</th>
+        <th>Tags</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr style="background:#1a3a1a">
+      <td>1</td>
+      <td>INCORRECT</td>
+      <td style="font-weight:bold">B</td>
+      <td>A</td>
+      <td style="font-weight:bold;color:#60a5fa">A</td>
+      <td>A</td>
+      <td><span style="color:#4ade80;font-weight:bold">PASS</span></td>
+      <td style="font-size:11px">["B"]</td>
+      <td style="font-size:11px">too_strong</td>
+    </tr>
+<tr style="background:#1a3a1a">
+      <td>2</td>
+      <td>INCORRECT</td>
+      <td style="font-weight:bold">E</td>
+      <td>A</td>
+      <td style="font-weight:bold;color:#60a5fa">A</td>
+      <td>A</td>
+      <td><span style="color:#4ade80;font-weight:bold">PASS</span></td>
+      <td style="font-size:11px">["B"]</td>
+      <td style="font-size:11px">too_strong</td>
+    </tr>
+<tr style="background:#1a3a1a">
+      <td>3</td>
+      <td>INCORRECT</td>
+      <td style="font-weight:bold">D</td>
+      <td>A</td>
+      <td style="font-weight:bold;color:#60a5fa">A</td>
+      <td>A</td>
+      <td><span style="color:#4ade80;font-weight:bold">PASS</span></td>
+      <td style="font-size:11px">["B"]</td>
+      <td style="font-size:11px">too_strong</td>
+    </tr>
+<tr style="background:#1a3a1a">
+      <td>4</td>
+      <td>INCORRECT</td>
+      <td style="font-weight:bold">E</td>
+      <td>A</td>
+      <td style="font-weight:bold;color:#60a5fa">A</td>
+      <td>A</td>
+      <td><span style="color:#4ade80;font-weight:bold">PASS</span></td>
+      <td style="font-size:11px">["B"]</td>
+      <td style="font-size:11px">too_strong</td>
+    </tr>
+<tr style="background:#1a3a1a">
+      <td>5</td>
+      <td>INCORRECT</td>
+      <td style="font-weight:bold">A</td>
+      <td>E</td>
+      <td style="font-weight:bold;color:#60a5fa">E</td>
+      <td>E</td>
+      <td><span style="color:#4ade80;font-weight:bold">PASS</span></td>
+      <td style="font-size:11px">[]</td>
+      <td style="font-size:11px">-</td>
+    </tr>
+<tr style="background:#1a3a1a">
+      <td>6</td>
+      <td>INCORRECT</td>
+      <td style="font-weight:bold">C</td>
+      <td>A</td>
+      <td style="font-weight:bold;color:#60a5fa">A</td>
+      <td>A</td>
+      <td><span style="color:#4ade80;font-weight:bold">PASS</span></td>
+      <td style="font-size:11px">[]</td>
+      <td style="font-size:11px">-</td>
+    </tr>
+<tr style="background:#1a3a1a">
+      <td>7</td>
+      <td>INCORRECT</td>
+      <td style="font-weight:bold">A</td>
+      <td>C</td>
+      <td style="font-weight:bold;color:#60a5fa">C</td>
+      <td>C</td>
+      <td><span style="color:#4ade80;font-weight:bold">PASS</span></td>
+      <td style="font-size:11px">[]</td>
+      <td style="font-size:11px">-</td>
+    </tr>
+<tr style="background:#1a3a1a">
+      <td>8</td>
+      <td>INCORRECT</td>
+      <td style="font-weight:bold">D</td>
+      <td>C</td>
+      <td style="font-weight:bold;color:#60a5fa">C</td>
+      <td>C</td>
+      <td><span style="color:#4ade80;font-weight:bold">PASS</span></td>
+      <td style="font-size:11px">[]</td>
+      <td style="font-size:11px">too_strong</td>
+    </tr>
+<tr style="background:#1a3a1a">
+      <td>9</td>
+      <td>INCORRECT</td>
+      <td style="font-weight:bold">C</td>
+      <td>E</td>
+      <td style="font-weight:bold;color:#60a5fa">E</td>
+      <td>E</td>
+      <td><span style="color:#4ade80;font-weight:bold">PASS</span></td>
+      <td style="font-size:11px">[]</td>
+      <td style="font-size:11px">-</td>
+    </tr>
+<tr style="background:#1a3a1a">
+      <td>10</td>
+      <td>INCORRECT</td>
+      <td style="font-weight:bold">D</td>
+      <td>A</td>
+      <td style="font-weight:bold;color:#60a5fa">A</td>
+      <td>A</td>
+      <td><span style="color:#4ade80;font-weight:bold">PASS</span></td>
+      <td style="font-size:11px">[]</td>
+      <td style="font-size:11px">-</td>
+    </tr>
+<tr style="background:#1a3a1a">
+      <td>11</td>
+      <td>CORRECT</td>
+      <td style="font-weight:bold">C</td>
+      <td>C</td>
+      <td style="font-weight:bold;color:#60a5fa">A</td>
+      <td>A</td>
+      <td><span style="color:#4ade80;font-weight:bold">PASS</span></td>
+      <td style="font-size:11px">[]</td>
+      <td style="font-size:11px">-</td>
+    </tr>
+<tr style="background:#1a3a1a">
+      <td>12</td>
+      <td>CORRECT</td>
+      <td style="font-weight:bold">C</td>
+      <td>C</td>
+      <td style="font-weight:bold;color:#60a5fa">A</td>
+      <td>A</td>
+      <td><span style="color:#4ade80;font-weight:bold">PASS</span></td>
+      <td style="font-size:11px">[]</td>
+      <td style="font-size:11px">-</td>
+    </tr>
+<tr style="background:#1a3a1a">
+      <td>13</td>
+      <td>CORRECT</td>
+      <td style="font-weight:bold">B</td>
+      <td>B</td>
+      <td style="font-weight:bold;color:#60a5fa">A</td>
+      <td>A</td>
+      <td><span style="color:#4ade80;font-weight:bold">PASS</span></td>
+      <td style="font-size:11px">[]</td>
+      <td style="font-size:11px">-</td>
+    </tr>
+<tr style="background:#1a3a1a">
+      <td>14</td>
+      <td>CORRECT</td>
+      <td style="font-weight:bold">A</td>
+      <td>A</td>
+      <td style="font-weight:bold;color:#60a5fa">B</td>
+      <td>B</td>
+      <td><span style="color:#4ade80;font-weight:bold">PASS</span></td>
+      <td style="font-size:11px">[]</td>
+      <td style="font-size:11px">-</td>
+    </tr>
+<tr style="background:#1a3a1a">
+      <td>15</td>
+      <td>CORRECT</td>
+      <td style="font-weight:bold">D</td>
+      <td>D</td>
+      <td style="font-weight:bold;color:#60a5fa">A</td>
+      <td>A</td>
+      <td><span style="color:#4ade80;font-weight:bold">PASS</span></td>
+      <td style="font-size:11px">[]</td>
+      <td style="font-size:11px">-</td>
+    </tr>
+<tr style="background:#1a3a1a">
+      <td>16</td>
+      <td>CORRECT</td>
+      <td style="font-weight:bold">A</td>
+      <td>A</td>
+      <td style="font-weight:bold;color:#60a5fa">B</td>
+      <td>B</td>
+      <td><span style="color:#4ade80;font-weight:bold">PASS</span></td>
+      <td style="font-size:11px">[]</td>
+      <td style="font-size:11px">-</td>
+    </tr>
+<tr style="background:#1a3a1a">
+      <td>17</td>
+      <td>CORRECT</td>
+      <td style="font-weight:bold">C</td>
+      <td>C</td>
+      <td style="font-weight:bold;color:#60a5fa">A</td>
+      <td>A</td>
+      <td><span style="color:#4ade80;font-weight:bold">PASS</span></td>
+      <td style="font-size:11px">[]</td>
+      <td style="font-size:11px">-</td>
+    </tr>
+<tr style="background:#1a3a1a">
+      <td>18</td>
+      <td>CORRECT</td>
+      <td style="font-weight:bold">E</td>
+      <td>E</td>
+      <td style="font-weight:bold;color:#60a5fa">A</td>
+      <td>A</td>
+      <td><span style="color:#4ade80;font-weight:bold">PASS</span></td>
+      <td style="font-size:11px">[]</td>
+      <td style="font-size:11px">-</td>
+    </tr>
+<tr style="background:#1a3a1a">
+      <td>19</td>
+      <td>CORRECT</td>
+      <td style="font-weight:bold">C</td>
+      <td>C</td>
+      <td style="font-weight:bold;color:#60a5fa">A</td>
+      <td>A</td>
+      <td><span style="color:#4ade80;font-weight:bold">PASS</span></td>
+      <td style="font-size:11px">[]</td>
+      <td style="font-size:11px">-</td>
+    </tr>
+<tr style="background:#1a3a1a">
+      <td>20</td>
+      <td>CORRECT</td>
+      <td style="font-weight:bold">B</td>
+      <td>B</td>
+      <td style="font-weight:bold;color:#60a5fa">A</td>
+      <td>A</td>
+      <td><span style="color:#4ade80;font-weight:bold">PASS</span></td>
+      <td style="font-size:11px">[]</td>
+      <td style="font-size:11px">-</td>
+    </tr>
+    </tbody>
+  </table>
+
+  <div class="taxonomy">
+    <h3>Taxonomy Sync Report (1 unique tags)</h3>
+    <span class="tag">too_strong: CURRENT_TAXONOMY</span>
+    
+  </div>
+</body>
+</html>
