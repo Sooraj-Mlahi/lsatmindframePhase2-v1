@@ -249,7 +249,7 @@ async function main() {
 
     const whyWrong = isIncorrectPath
       ? 'I confused the conditional logic and thought the necessary condition was sufficient. The scope of the argument seemed narrower than it actually was.'
-      : 'I correctly identified the core logical structure but want to understand why the trap answer was appealing. The distractor used familiar language from the stimulus.';
+      : 'The trap answer was appealing because it introduced an out of scope concept that felt plausible. It distorts the original claim by being too strong in its language, overstating the conclusion.';
 
     const whyRight = isIncorrectPath
       ? 'The correct answer seemed too absolute in its language and I thought it was overstating the conclusion.'

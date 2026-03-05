@@ -64,6 +64,33 @@ const LEGACY_TO_CORE24: Record<string, string> = {
   'circular_reasoning': 'LR_CORE_ROLE_PREMISE_CONCLUSION',
 };
 
+const VALID_CORE24_IDS = new Set([
+  'LR_CORE_FIDELITY_REVERSAL',
+  'LR_CORE_FIDELITY_DISTORTION',
+  'LR_CORE_FIDELITY_TOO_STRONG',
+  'LR_CORE_FIDELITY_TOO_WEAK',
+  'LR_CORE_SCOPE_OUT_OF_SCOPE',
+  'LR_CORE_SCOPE_WRONG_FOCUS',
+  'LR_CORE_SCOPE_TOO_NARROW',
+  'LR_CORE_SCOPE_TOO_BROAD',
+  'LR_CORE_LOGIC_NECESSITY_SUFFICIENCY',
+  'LR_CORE_LOGIC_QUANTIFIERS_SCOPE',
+  'LR_CORE_LOGIC_FALSE_CHOICE',
+  'LR_CORE_LOGIC_CONDITIONAL_CHAIN',
+  'LR_CORE_CAUSAL_CORRELATION',
+  'LR_CORE_CAUSAL_ALTERNATIVE',
+  'LR_CORE_CAUSAL_REVERSE',
+  'LR_CORE_CAUSAL_MECHANISM',
+  'LR_CORE_ROLE_PREMISE_CONCLUSION',
+  'LR_CORE_ROLE_SUPPORT_MISMATCH',
+  'LR_CORE_ROLE_GENERALIZATION_SAMPLE',
+  'LR_CORE_ROLE_COMPARISON_BASELINE',
+  'LR_CORE_TASK_IMPACT_MISFIT',
+  'LR_CORE_TASK_ASSUMPTION_MISFIT',
+  'LR_CORE_TASK_PRINCIPLE_ERROR',
+  'LR_CORE_TASK_METHOD_FLAW_ERROR',
+]);
+
 interface Core24Signal {
   coreId: string;
   displayName: string;
@@ -77,31 +104,42 @@ const CORE24_SIGNAL_MAP: Core24Signal[] = [
   {
     coreId: 'LR_CORE_FIDELITY_REVERSAL',
     displayName: '180 / Reversal',
-    keywords: ['180', 'opposite', 'reverses', 'reversed', 'backwards', 'contrary', 'opposite direction', 'inverts', 'backward'],
-    antiKeywords: ['reverse causation'],
+    keywords: [
+      '180', '180s', 'opposite', 'reverses', 'reversed', 'backwards', 'contrary',
+      'opposite direction', 'inverts', 'backward', 'negates', 'negation',
+      'contradicts the stimulus', 'contradicts the argument', 'goes against',
+      'the opposite of what', 'flips', 'directly contradicts', 'says the opposite',
+      'opposite of the conclusion', 'opposite effect', 'reversal',
+    ],
+    antiKeywords: ['reverse causation', 'reverses cause and effect'],
     defaultWeight: 5,
     familyId: 'LR_FAM_FIDELITY',
   },
   {
     coreId: 'LR_CORE_FIDELITY_DISTORTION',
     displayName: 'Distortion',
-    keywords: ['distortion', 'distorts', 'misstates', 'misstatement', 'twists', 'inaccurate', 'misrepresent', 'equivocation', 'equivocates', 'term shift', 'not the same thing'],
+    keywords: [
+      'distortion', 'distorts', 'misstates', 'misstatement', 'twists', 'inaccurate',
+      'misrepresent', 'misrepresents', 'equivocation', 'equivocates', 'term shift',
+      'not the same thing', 'mischaracterizes', 'misinterprets', 'misreads',
+      'changes the meaning', 'subtly different', 'alters', 'confused with',
+      'conflates', 'different concept', 'shifts the meaning', 'not what the author said',
+      'paraphrases incorrectly', 'warps', 'garbles',
+    ],
     antiKeywords: [],
     defaultWeight: 4,
     familyId: 'LR_FAM_FIDELITY',
   },
   {
-    coreId: 'LR_CORE_SCOPE_OUT_OF_SCOPE',
-    displayName: 'Out of Scope',
-    keywords: ['out of scope', 'outside the scope', 'beyond the scope', 'irrelevant', 'not mentioned', 'never discussed', 'has no bearing', 'brings in a new', 'not at issue', 'unsupported'],
-    antiKeywords: ['too strong', 'addresses the same'],
-    defaultWeight: 4,
-    familyId: 'LR_FAM_SCOPE',
-  },
-  {
     coreId: 'LR_CORE_FIDELITY_TOO_STRONG',
     displayName: 'Too Strong',
-    keywords: ['too strong', 'unwarranted', 'goes too far', 'overstates', 'extreme', 'absolute', 'all must', 'every single', 'always true'],
+    keywords: [
+      'too strong', 'too extreme', 'unwarranted', 'goes too far', 'overstates',
+      'extreme', 'absolute', 'all must', 'every single', 'always true',
+      'too absolute', 'never', 'no exceptions', 'without exception',
+      'universally', 'certainty not warranted', 'overclaims', 'overreach',
+      'stronger than warranted', 'more than the argument supports',
+    ],
     antiKeywords: [],
     defaultWeight: 3,
     familyId: 'LR_FAM_FIDELITY',
@@ -109,79 +147,42 @@ const CORE24_SIGNAL_MAP: Core24Signal[] = [
   {
     coreId: 'LR_CORE_FIDELITY_TOO_WEAK',
     displayName: 'Too Weak',
-    keywords: ['too weak', 'vague', 'wishy-washy', 'not strong enough', 'hedging', 'overly cautious', 'too general', 'ambiguous'],
+    keywords: [
+      'too weak', 'vague', 'wishy-washy', 'not strong enough', 'hedging',
+      'overly cautious', 'too general', 'ambiguous', 'unclear',
+      'doesn\'t go far enough', 'undercuts', 'insufficiently specific',
+      'tepid', 'milquetoast', 'noncommittal',
+    ],
     antiKeywords: [],
     defaultWeight: 3,
     familyId: 'LR_FAM_FIDELITY',
   },
   {
-    coreId: 'LR_CORE_LOGIC_NECESSITY_SUFFICIENCY',
-    displayName: 'Necessity / Sufficiency',
-    keywords: ['necessary', 'sufficient', 'necessity', 'sufficiency', 'confuses necessary', 'confuses sufficient', 'required but not enough', 'enough but not required'],
-    antiKeywords: [],
-    defaultWeight: 5,
-    familyId: 'LR_FAM_LOGIC',
-  },
-  {
-    coreId: 'LR_CORE_LOGIC_QUANTIFIERS_SCOPE',
-    displayName: 'Quantifier / Scope Shift',
-    keywords: ['quantifier', 'most to all', 'some to all', 'all to some', 'scope shift', 'misreads quantifier', 'shifts quantifier'],
-    antiKeywords: [],
-    defaultWeight: 4,
-    familyId: 'LR_FAM_LOGIC',
-  },
-  {
-    coreId: 'LR_CORE_LOGIC_FALSE_CHOICE',
-    displayName: 'False Choice',
-    keywords: ['false dichotomy', 'false choice', 'either-or', 'limited options', 'binary', 'false dilemma'],
+    coreId: 'LR_CORE_SCOPE_OUT_OF_SCOPE',
+    displayName: 'Out of Scope',
+    keywords: [
+      'out of scope', 'outside the scope', 'beyond the scope', 'irrelevant',
+      'not mentioned', 'never discussed', 'has no bearing', 'brings in a new',
+      'not at issue', 'unsupported', 'outside the passage', 'not discussed',
+      'goes outside', 'introduces', 'new information', 'extraneous',
+      'not in the stimulus', 'beyond what is discussed', 'unrelated',
+      'doesn\'t address', 'no connection to', 'tangential', 'off topic',
+      'foreign to the argument', 'not relevant',
+    ],
     antiKeywords: [],
     defaultWeight: 4,
-    familyId: 'LR_FAM_LOGIC',
-  },
-  {
-    coreId: 'LR_CORE_LOGIC_CONDITIONAL_CHAIN',
-    displayName: 'Conditional Chain Error',
-    keywords: ['contrapositive', 'conditional', 'formal logic', 'converse error', 'bad contrapositive', 'logic chain', 'if-then'],
-    antiKeywords: [],
-    defaultWeight: 5,
-    familyId: 'LR_FAM_LOGIC',
-  },
-  {
-    coreId: 'LR_CORE_CAUSAL_CORRELATION',
-    displayName: 'Correlation ≠ Causation',
-    keywords: ['correlation', 'causation', 'causal', 'cause and effect', 'temporal', 'post hoc', 'correlation not causation', 'just because'],
-    antiKeywords: ['reverse causation', 'alternative cause'],
-    defaultWeight: 5,
-    familyId: 'LR_FAM_CAUSAL',
-  },
-  {
-    coreId: 'LR_CORE_CAUSAL_ALTERNATIVE',
-    displayName: 'Alternative Explanation',
-    keywords: ['alternative explanation', 'alternative cause', 'third factor', 'other explanation', 'overlooked possibility', 'unexamined alternative'],
-    antiKeywords: [],
-    defaultWeight: 4,
-    familyId: 'LR_FAM_CAUSAL',
-  },
-  {
-    coreId: 'LR_CORE_CAUSAL_REVERSE',
-    displayName: 'Reverse Causation',
-    keywords: ['reverse causation', 'cause and effect reversed', 'reverses cause', 'direction of causation'],
-    antiKeywords: [],
-    defaultWeight: 4,
-    familyId: 'LR_FAM_CAUSAL',
-  },
-  {
-    coreId: 'LR_CORE_CAUSAL_MECHANISM',
-    displayName: 'Causal Mechanism',
-    keywords: ['mechanism', 'how it works', 'process by which', 'causal pathway'],
-    antiKeywords: [],
-    defaultWeight: 3,
-    familyId: 'LR_FAM_CAUSAL',
+    familyId: 'LR_FAM_SCOPE',
   },
   {
     coreId: 'LR_CORE_SCOPE_WRONG_FOCUS',
     displayName: 'Wrong Focus',
-    keywords: ['wrong focus', 'wrong part', 'side issue', 'minor detail', 'wrong relationship', 'overemphasized'],
+    keywords: [
+      'wrong focus', 'wrong part', 'side issue', 'minor detail',
+      'wrong relationship', 'overemphasized', 'wrong text location',
+      'focuses on the wrong', 'misplaced emphasis', 'addresses a different aspect',
+      'peripheral', 'secondary concern', 'doesn\'t address the main',
+      'wrong element', 'tangential detail',
+    ],
     antiKeywords: [],
     defaultWeight: 3,
     familyId: 'LR_FAM_SCOPE',
@@ -189,7 +190,11 @@ const CORE24_SIGNAL_MAP: Core24Signal[] = [
   {
     coreId: 'LR_CORE_SCOPE_TOO_NARROW',
     displayName: 'Too Narrow',
-    keywords: ['too narrow', 'partial', 'only part', 'fragment', 'only a slice', 'incomplete'],
+    keywords: [
+      'too narrow', 'partial', 'only part', 'fragment', 'only a slice',
+      'incomplete', 'doesn\'t capture the full', 'limited to one aspect',
+      'subset', 'insufficient coverage', 'only addresses part',
+    ],
     antiKeywords: [],
     defaultWeight: 2,
     familyId: 'LR_FAM_SCOPE',
@@ -197,15 +202,124 @@ const CORE24_SIGNAL_MAP: Core24Signal[] = [
   {
     coreId: 'LR_CORE_SCOPE_TOO_BROAD',
     displayName: 'Too Broad',
-    keywords: ['too broad', 'overgeneralizes', 'universal claim', 'domain expansion'],
+    keywords: [
+      'too broad', 'overgeneralizes', 'universal claim', 'domain expansion',
+      'broader than warranted', 'sweeping', 'overinclusive',
+      'extends beyond', 'wider than the argument',
+    ],
     antiKeywords: [],
     defaultWeight: 3,
     familyId: 'LR_FAM_SCOPE',
   },
   {
+    coreId: 'LR_CORE_LOGIC_NECESSITY_SUFFICIENCY',
+    displayName: 'Necessity / Sufficiency',
+    keywords: [
+      'necessary', 'sufficient', 'necessity', 'sufficiency',
+      'confuses necessary', 'confuses sufficient', 'required but not enough',
+      'enough but not required', 'nec/suf', 'isn\'t necessary', 'isn\'t sufficient',
+      'doesn\'t have to be true', 'must be true vs could be true',
+    ],
+    antiKeywords: [],
+    defaultWeight: 5,
+    familyId: 'LR_FAM_LOGIC',
+  },
+  {
+    coreId: 'LR_CORE_LOGIC_QUANTIFIERS_SCOPE',
+    displayName: 'Quantifier / Scope Shift',
+    keywords: [
+      'quantifier', 'most to all', 'some to all', 'all to some', 'scope shift',
+      'misreads quantifier', 'shifts quantifier', 'changes the degree',
+      'some vs all', 'most vs all', 'few vs none', 'shifts from some to all',
+    ],
+    antiKeywords: [],
+    defaultWeight: 4,
+    familyId: 'LR_FAM_LOGIC',
+  },
+  {
+    coreId: 'LR_CORE_LOGIC_FALSE_CHOICE',
+    displayName: 'False Choice',
+    keywords: [
+      'false dichotomy', 'false choice', 'either-or', 'limited options',
+      'binary', 'false dilemma', 'only two options', 'black and white',
+      'mutually exclusive', 'one or the other',
+    ],
+    antiKeywords: [],
+    defaultWeight: 4,
+    familyId: 'LR_FAM_LOGIC',
+  },
+  {
+    coreId: 'LR_CORE_LOGIC_CONDITIONAL_CHAIN',
+    displayName: 'Conditional Chain Error',
+    keywords: [
+      'contrapositive', 'conditional', 'formal logic', 'converse error',
+      'bad contrapositive', 'logic chain', 'if-then', 'if...then',
+      'conditional logic', 'conditional statement', 'logical chain',
+      'inverse error', 'affirming the consequent', 'denying the antecedent',
+    ],
+    antiKeywords: [],
+    defaultWeight: 5,
+    familyId: 'LR_FAM_LOGIC',
+  },
+  {
+    coreId: 'LR_CORE_CAUSAL_CORRELATION',
+    displayName: 'Correlation ≠ Causation',
+    keywords: [
+      'correlation', 'causation', 'causal', 'cause and effect', 'temporal',
+      'post hoc', 'correlation not causation', 'just because',
+      'doesn\'t prove causation', 'coincidence', 'co-occurrence',
+      'associated with', 'linked to but not caused by',
+    ],
+    antiKeywords: ['reverse causation', 'alternative cause', 'reverses cause'],
+    defaultWeight: 5,
+    familyId: 'LR_FAM_CAUSAL',
+  },
+  {
+    coreId: 'LR_CORE_CAUSAL_ALTERNATIVE',
+    displayName: 'Alternative Explanation',
+    keywords: [
+      'alternative explanation', 'alternative cause', 'third factor',
+      'other explanation', 'overlooked possibility', 'unexamined alternative',
+      'another reason', 'different cause', 'confounding',
+      'could also explain', 'rival explanation',
+    ],
+    antiKeywords: [],
+    defaultWeight: 4,
+    familyId: 'LR_FAM_CAUSAL',
+  },
+  {
+    coreId: 'LR_CORE_CAUSAL_REVERSE',
+    displayName: 'Reverse Causation',
+    keywords: [
+      'reverse causation', 'cause and effect reversed', 'reverses cause',
+      'direction of causation', 'effect becomes cause', 'causal direction',
+      'reverses the causal', 'gets the direction wrong',
+    ],
+    antiKeywords: [],
+    defaultWeight: 4,
+    familyId: 'LR_FAM_CAUSAL',
+  },
+  {
+    coreId: 'LR_CORE_CAUSAL_MECHANISM',
+    displayName: 'Causal Mechanism',
+    keywords: [
+      'mechanism', 'how it works', 'process by which', 'causal pathway',
+      'causal mechanism', 'means by which', 'how the effect occurs',
+    ],
+    antiKeywords: [],
+    defaultWeight: 3,
+    familyId: 'LR_FAM_CAUSAL',
+  },
+  {
     coreId: 'LR_CORE_ROLE_PREMISE_CONCLUSION',
     displayName: 'Premise / Conclusion Confusion',
-    keywords: ['premise', 'conclusion', 'circular', 'begs the question', 'bare assertion', 'assumes what it tries to prove'],
+    keywords: [
+      'confuses premise', 'confuses conclusion', 'circular', 'begs the question',
+      'bare assertion', 'assumes what it tries to prove',
+      'confuses the role', 'treats a premise as', 'treats a conclusion as',
+      'subsidiary conclusion', 'intermediate conclusion',
+      'premise and conclusion', 'premise-conclusion',
+    ],
     antiKeywords: [],
     defaultWeight: 4,
     familyId: 'LR_FAM_ROLE',
@@ -213,7 +327,12 @@ const CORE24_SIGNAL_MAP: Core24Signal[] = [
   {
     coreId: 'LR_CORE_ROLE_SUPPORT_MISMATCH',
     displayName: 'Support Mismatch',
-    keywords: ['support mismatch', 'evidence mismatch', "doesn't support", 'fails to support', 'irrelevant evidence'],
+    keywords: [
+      'support mismatch', 'evidence mismatch', 'doesn\'t support',
+      'fails to support', 'irrelevant evidence', 'wrong kind of evidence',
+      'evidence doesn\'t match', 'misaligned support', 'doesn\'t strengthen',
+      'doesn\'t weaken',
+    ],
     antiKeywords: [],
     defaultWeight: 3,
     familyId: 'LR_FAM_ROLE',
@@ -221,7 +340,11 @@ const CORE24_SIGNAL_MAP: Core24Signal[] = [
   {
     coreId: 'LR_CORE_ROLE_GENERALIZATION_SAMPLE',
     displayName: 'Generalization / Sample',
-    keywords: ['sample', 'unrepresentative', 'generalization', 'atypical', 'biased sample'],
+    keywords: [
+      'sample', 'unrepresentative', 'generalization', 'atypical',
+      'biased sample', 'survey', 'population', 'representative',
+      'overgeneralize', 'hasty generalization',
+    ],
     antiKeywords: [],
     defaultWeight: 4,
     familyId: 'LR_FAM_ROLE',
@@ -229,7 +352,11 @@ const CORE24_SIGNAL_MAP: Core24Signal[] = [
   {
     coreId: 'LR_CORE_ROLE_COMPARISON_BASELINE',
     displayName: 'Comparison / Baseline',
-    keywords: ['comparison', 'analogy', 'baseline', 'apples and oranges', 'inapplicable analogy', 'fails to parallel'],
+    keywords: [
+      'comparison', 'analogy', 'baseline', 'apples and oranges',
+      'inapplicable analogy', 'fails to parallel', 'parallel reasoning',
+      'similar situation', 'comparable', 'flawed analogy', 'false analogy',
+    ],
     antiKeywords: [],
     defaultWeight: 3,
     familyId: 'LR_FAM_ROLE',
@@ -237,7 +364,13 @@ const CORE24_SIGNAL_MAP: Core24Signal[] = [
   {
     coreId: 'LR_CORE_TASK_IMPACT_MISFIT',
     displayName: 'Impact Misfit',
-    keywords: ['no impact', 'even if true', "doesn't affect", 'no bearing', 'no logical impact', 'sidesteps'],
+    keywords: [
+      'no impact', 'even if true', 'doesn\'t affect', 'no bearing',
+      'no logical impact', 'sidesteps', 'doesn\'t matter',
+      'wouldn\'t change', 'has no effect on', 'regardless',
+      'doesn\'t help', 'doesn\'t hurt', 'no clear logical relationship',
+      'doesn\'t have a clear',
+    ],
     antiKeywords: [],
     defaultWeight: 3,
     familyId: 'LR_FAM_TASK',
@@ -245,7 +378,11 @@ const CORE24_SIGNAL_MAP: Core24Signal[] = [
   {
     coreId: 'LR_CORE_TASK_ASSUMPTION_MISFIT',
     displayName: 'Assumption Misfit',
-    keywords: ['assumption', 'presupposes', 'takes for granted', 'underlying assumption'],
+    keywords: [
+      'assumption', 'presupposes', 'takes for granted',
+      'underlying assumption', 'assumes', 'unstated assumption',
+      'hidden premise', 'necessary assumption', 'sufficient assumption',
+    ],
     antiKeywords: [],
     defaultWeight: 3,
     familyId: 'LR_FAM_TASK',
@@ -253,7 +390,11 @@ const CORE24_SIGNAL_MAP: Core24Signal[] = [
   {
     coreId: 'LR_CORE_TASK_PRINCIPLE_ERROR',
     displayName: 'Principle Error',
-    keywords: ['principle', 'normative', 'should', 'ought', 'policy leap', 'facts to should'],
+    keywords: [
+      'principle', 'normative', 'normative jump', 'policy leap',
+      'facts to should', 'moral leap', 'ethical obligation', 'value judgment',
+      'ought to', 'should not follow', 'is-ought',
+    ],
     antiKeywords: [],
     defaultWeight: 3,
     familyId: 'LR_FAM_TASK',
@@ -261,7 +402,12 @@ const CORE24_SIGNAL_MAP: Core24Signal[] = [
   {
     coreId: 'LR_CORE_TASK_METHOD_FLAW_ERROR',
     displayName: 'Method / Flaw Error',
-    keywords: ['method', 'flaw', 'misidentifies', 'straw man', 'ad hominem', 'wrong flaw label'],
+    keywords: [
+      'misidentifies the flaw', 'straw man', 'ad hominem',
+      'wrong flaw label', 'reasoning error', 'logical fallacy',
+      'flawed reasoning', 'wrong method', 'mischaracterizes the flaw',
+      'identifies the wrong flaw', 'flaw identification',
+    ],
     antiKeywords: [],
     defaultWeight: 3,
     familyId: 'LR_FAM_TASK',
@@ -320,16 +466,16 @@ function countSignalMatches(normalizedText: string, signals: string[]): { count:
 }
 
 function calculateConfidence(matchCount: number, hasTaskMatch: boolean): number {
-  const baseScore = 0.35;
-  const signalMultiplier = 0.1;
+  const baseScore = 35;
+  const signalMultiplier = 10;
   const signalCap = 5;
-  const taskMatchBonus = hasTaskMatch ? 0.15 : 0;
-  const maxConfidence = 0.95;
+  const taskMatchBonus = hasTaskMatch ? 15 : 0;
+  const maxConfidence = 95;
   
   const cappedMatches = Math.min(matchCount, signalCap);
-  const confidence = baseScore + (cappedMatches * signalMultiplier) + taskMatchBonus;
+  const raw = baseScore + (cappedMatches * signalMultiplier) + taskMatchBonus;
   
-  return Math.min(confidence, maxConfidence);
+  return Math.min(raw, maxConfidence) / 100;
 }
 
 function translateToCore24(tagId: string): string {
@@ -339,6 +485,17 @@ function translateToCore24(tagId: string): string {
 function getCore24Family(coreId: string): string | null {
   const signal = CORE24_SIGNAL_MAP.find(s => s.coreId === coreId);
   return signal?.familyId || null;
+}
+
+function isValidCore24Id(tagId: string): boolean {
+  return VALID_CORE24_IDS.has(tagId);
+}
+
+function enforceCore24(tagId: string): string | null {
+  if (isValidCore24Id(tagId)) return tagId;
+  const mapped = LEGACY_TO_CORE24[tagId];
+  if (mapped && isValidCore24Id(mapped)) return mapped;
+  return null;
 }
 
 function scanCore24Signals(normalizedText: string, questionType?: string): TrapTagResult[] {
@@ -434,14 +591,16 @@ export function extractTrapTags(
     
     if (confidence >= 0.55) {
       const core24Id = translateToCore24(rule.tag_id);
-      const core24Signal = CORE24_SIGNAL_MAP.find(s => s.coreId === core24Id);
+      const validId = enforceCore24(core24Id);
+      if (!validId) continue;
+      const core24Signal = CORE24_SIGNAL_MAP.find(s => s.coreId === validId);
       candidates.push({
-        tagId: core24Id,
+        tagId: validId,
         tagName: core24Signal?.displayName || rule.tag_name,
         severity: core24Signal?.defaultWeight || rule.severity_default,
         confidence,
         matchedSignals: matched,
-        family: getCore24Family(core24Id),
+        family: getCore24Family(validId),
       });
     }
   }
@@ -520,22 +679,33 @@ export function extractTrapTagsForChoice(
   }
   
   const normalizedChoice = selectedChoice.toUpperCase() as keyof ChoiceExplanations;
-  
-  let explanationToUse: string | null = null;
-  
-  if (choiceExplanations && choiceExplanations[normalizedChoice]) {
-    explanationToUse = choiceExplanations[normalizedChoice] || null;
+  const textsToScan: string[] = [];
+
+  if (choiceExplanations) {
+    if (choiceExplanations[normalizedChoice]) {
+      textsToScan.push(choiceExplanations[normalizedChoice]!);
+    }
+
+    const allChoiceKeys: (keyof ChoiceExplanations)[] = ['A', 'B', 'C', 'D', 'E'];
+    for (const key of allChoiceKeys) {
+      if (key === normalizedChoice) continue;
+      if (key === correctAnswer.toUpperCase()) continue;
+      if (choiceExplanations[key]) {
+        textsToScan.push(choiceExplanations[key]!);
+      }
+    }
   }
-  
-  if (!explanationToUse && fullExplanation) {
-    explanationToUse = fullExplanation;
+
+  if (fullExplanation) {
+    textsToScan.push(fullExplanation);
   }
-  
-  if (!explanationToUse) {
+
+  if (textsToScan.length === 0) {
     return [];
   }
-  
-  return extractTrapTags(explanationToUse, questionType);
+
+  const combinedText = textsToScan.join(' ');
+  return extractTrapTags(combinedText, questionType);
 }
 
-export { LEGACY_TO_CORE24, CORE24_SIGNAL_MAP };
+export { LEGACY_TO_CORE24, CORE24_SIGNAL_MAP, VALID_CORE24_IDS };
