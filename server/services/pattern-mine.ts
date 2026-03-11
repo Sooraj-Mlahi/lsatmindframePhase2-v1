@@ -70,6 +70,33 @@ export async function generatePatternReport(batchId: string): Promise<PatternRep
 }
 
 export async function generateAndCacheInsights(userId: string, batchId: string): Promise<{ patterns: any[]; trapTags: any[] }> {
+    // Distributed concurrency lock: atomically claim isMining=true only if not already mining.
+    // This prevents over-firing when multiple requests hit this function simultaneously.
+    const claimed = await prisma.batch.updateMany({
+        where: { id: batchId, isMining: false, insightsGenerated: false },
+        data: { isMining: true },
+    });
+    if (claimed.count === 0) {
+        console.warn(`[Pattern-Mine] Batch ${batchId} already being mined or insights already generated — skipping duplicate run`);
+        const cached = await prisma.batch.findUnique({
+            where: { id: batchId },
+            select: { insightCardsOutput: true },
+        });
+        const out = cached?.insightCardsOutput as any;
+        if (out && typeof out === 'object' && 'patterns' in out) {
+            return out as { patterns: any[]; trapTags: any[] };
+        }
+        return { patterns: [], trapTags: [] };
+    }
+
+    try {
+
+    const batchMeta = await prisma.batch.findUnique({
+        where: { id: batchId },
+        select: { sectionType: true, batchNumber: true, reiScore: true },
+    });
+    const sectionType = batchMeta?.sectionType ?? null;
+
     const incorrectQuestions = await prisma.sessionQuestion.findMany({
         where: {
             batchId,
@@ -153,9 +180,19 @@ export async function generateAndCacheInsights(userId: string, batchId: string):
     }
 
     const patterns = Array.from(patternMap.values()).map((p) => ({
+        // Legacy UI fields (kept for backward compat)
         errorTag: p.tag,
         occurrences: p.count,
         severity: computeSeverityLabel(p.count),
+        // Taxonomy v1 aligned fields
+        coreTagId: p.tag,
+        tagName: p.tag,
+        severityLabel: computeSeverityLabel(p.count),
+        count: p.count,
+        sectionType,
+        taxonomyVersion: '1.0',
+        policyVersion: '1.0',
+        // Common fields
         questionTypes: Array.from(p.questionTypes),
         avgConfidence: p.count > 0 ? Math.round(p.totalConfidence / p.count) : 0,
         totalAttempts: p.count,
@@ -213,10 +250,19 @@ export async function generateAndCacheInsights(userId: string, batchId: string):
     }
 
     const trapTags = Array.from(trapTagMap.values()).map((t) => ({
+        // Legacy UI fields (kept for backward compat)
         tagId: t.tagId,
         tagName: t.tagName,
         occurrences: t.count,
         severity: computeSeverityLabel(t.count),
+        // Taxonomy v1 aligned fields
+        coreTagId: t.tagId,
+        severityLabel: computeSeverityLabel(t.count),
+        count: t.count,
+        sectionType,
+        taxonomyVersion: '1.0',
+        policyVersion: '1.0',
+        // Common fields
         questionTypes: Array.from(t.questionTypes),
         avgConfidence: t.count > 0 ? Math.round(t.totalConfidence / t.count) : 0,
         totalAttempts: t.count,
@@ -226,29 +272,37 @@ export async function generateAndCacheInsights(userId: string, batchId: string):
 
     const payload = { patterns: patternsWithInsights, trapTags };
 
+    // Persist and release the mining lock atomically
     await prisma.batch.update({
         where: { id: batchId },
         data: {
             insightCardsOutput: payload as any,
             insightsGenerated: true,
+            isMining: false,
         },
-    });
-
-    const batchMeta = await prisma.batch.findUnique({
-        where: { id: batchId },
-        select: { batchNumber: true, sectionType: true, reiScore: true },
     });
 
     captureEvent('insights_generated', userId, {
         user_id: userId,
         batchId,
         batch_number: batchMeta?.batchNumber ?? null,
-        section_type: batchMeta?.sectionType ?? null,
+        section_type: sectionType,
         rei_value: batchMeta?.reiScore ?? null,
         pattern_count: patternsWithInsights.length,
         trap_tag_count: trapTags.length,
+        taxonomyVersion: '1.0',
+        policyVersion: '1.0',
         timestamp: new Date().toISOString(),
     });
 
     return payload;
+
+    } catch (err) {
+        // Release the mining lock on failure so the batch can be retried
+        await prisma.batch.update({
+            where: { id: batchId },
+            data: { isMining: false },
+        }).catch(() => {});
+        throw err;
+    }
 }

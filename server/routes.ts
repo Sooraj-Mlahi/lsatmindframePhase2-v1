@@ -141,13 +141,9 @@ async function getOrCreateOpenBatch(userId: string, sectionType: 'LR' | 'RC'): P
   });
 
   if (batch && batch._count.attempts >= BATCH_SIZE) {
-    await prisma.batch.update({
-      where: { id: batch.id },
-      data: {
-        status: 'CLOSED',
-        closedAt: new Date(),
-      },
-    });
+    // Batch is full — do NOT close here without REI (causes reiScore=NULL bug).
+    // The session:complete handler owns the authoritative close with proper REI calculation.
+    // Simply discard this batch reference so a new OPEN batch is created below.
     batch = null;
   }
 
@@ -170,12 +166,14 @@ async function getOrCreateOpenBatch(userId: string, sectionType: 'LR' | 'RC'): P
       },
     });
 
-    // PostHog: Track batch started (include batch_number)
+    // PostHog: Track batch started
     captureEvent('batch_started', userId, {
       user_id: userId,
       batchId: batch.id,
       batch_number: batch.batchNumber,
       section_type: sectionType,
+      taxonomyVersion: '1.0',
+      policyVersion: '1.0',
       timestamp: new Date().toISOString(),
     });
   }
@@ -929,15 +927,36 @@ export async function registerRoutes(
                 const reiScore = await calculateREI(batchId);
                 console.log(`[Session Complete] REI calculated: ${reiScore}`);
 
+                // Safety guard: never CLOSE a batch if reiScore is null/undefined
+                if (reiScore === null || reiScore === undefined) {
+                  console.error(`[Session Complete] ABORT: calculateREI returned null/undefined for batch ${batchId} — skipping close to prevent data corruption`);
+                  throw new Error(`REI null safety guard triggered for batch ${batchId}`);
+                }
+
                 const batchRec = await prisma.batch.findUnique({ where: { id: batchId }, select: { batchNumber: true, sectionType: true, userId: true } });
                 let batchNumber = batchRec?.batchNumber ?? null;
                 if (batchNumber === null && batchRec?.userId) {
                   const closedCount = await prisma.batch.count({
-                    where: { userId: batchRec.userId, status: 'closed' },
+                    where: { userId: batchRec.userId, status: 'CLOSED' },
                   });
-                  batchNumber = closedCount > 0 ? closedCount : 1;
+                  batchNumber = closedCount > 0 ? closedCount + 1 : 1;
                   console.warn(`[PostHog] batch_completed: batchNumber was null for batch ${batchId}, resolved to ${batchNumber} from closed batch count`);
                 }
+
+                // Atomic single-commit write of all final batch fields
+                await prisma.batch.update({
+                  where: { id: batchId },
+                  data: {
+                    reiScore,
+                    reiVersion: 'v1.1',
+                    taxonomyVersion: '1.0',
+                    reiSettingsSnapshot: getREISettingsSnapshot() as any,
+                    status: 'CLOSED',
+                    closedAt: new Date(),
+                    eligibleToSubmit: false,
+                  }
+                });
+                console.log(`[Session Complete] Batch ${batchId} CLOSED atomically — REI=${reiScore}, reiVersion=v1.1, taxonomyVersion=1.0`);
 
                 captureEvent('batch_completed', session.userId, {
                   user_id: session.userId,
@@ -945,20 +964,10 @@ export async function registerRoutes(
                   batch_number: batchNumber,
                   section_type: batchRec?.sectionType || session.sessionType,
                   reiScore,
+                  taxonomyVersion: '1.0',
+                  policyVersion: '1.0',
                   timestamp: new Date().toISOString(),
                 });
-
-                await prisma.batch.update({
-                  where: { id: batchId },
-                  data: {
-                    reiScore,
-                    reiVersion: 'v1.1',
-                    reiSettingsSnapshot: getREISettingsSnapshot() as any,
-                    status: 'CLOSED',
-                    closedAt: new Date(),
-                  }
-                });
-                console.log(`[Session Complete] Batch ${batchId} closed with REI ${reiScore}`);
 
                 const EMA_ALPHA = 0.35;
                 const user = await prisma.user.findUnique({

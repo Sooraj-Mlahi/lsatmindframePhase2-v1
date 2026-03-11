@@ -1,0 +1,27 @@
+#IssueFile NameAPI / Function NameTechnical Action1REI is NULLserver/routes.tsPOST /api/session/:id/completeMove calculateREI inside the prisma.$transaction.2Over-firing /pattern-mineserver/routes.tsPOST /api/session/:id/completeAdd isMining check as a "State-Gate" before AI calls.3Internal Inconsistencyserver/routes.tsPOST /api/session/:id/completeWrite reiVersion, taxonomyVersion, and status in one commit.4Perfect Score 0 = Pendingserver/routes.tsGET /api/dashboard/metricsChange if (!rei) to if (rei === null) for strict checks.5RC Eligibility Driftserver/routes.tsPOST /api/session/answerPass batchId to SessionQuestion.create for RC passages.
+
+
+REI is not surfacing after a successfully submitted eligible batch
+Issue: A new account completed and submitted an eligible LR batch, insights were generated, but REI did not surface as expected. Supabase also shows reiScore = NULL on the corresponding CLOSED batch.
+Expected behavior: Once an eligible batch is submitted and closed, REI should be computed, persisted to the Batch row, and surfaced consistently in the app wherever batch/dashboard REI is expected.
+Suggested fix: Repair the batch-close scoring pipeline so REI is computed before finalization, written to Batch deterministically, and then read by the UI from persisted state. Do not allow a CLOSED batch with insightsGenerated = true and reiScore = NULL.
+/pattern-mine is still over-firing per batch
+Issue: Supabase audit shows 5 /pattern-mine calls for the same batch within about 2 seconds.
+Expected behavior: Exactly 1 /pattern-mine execution per submitted batch unless there is an explicit regenerate action.
+Suggested fix: Add true idempotency at the batch-close job level using a lock, status gate, unique constraint, or atomic transition. If mining has already started or completed for that batch, additional runs must be blocked.
+Batch finalization is still incomplete and internally inconsistent
+Issue: The submitted batch is CLOSED and insightsGenerated = true, but reiScore is NULL, reiVersion is NULL, and eligibleToSubmit = false.
+Expected behavior: A submitted CLOSED batch should have all final fields written consistently and should not retain a misleading eligibility state.
+Suggested fix: Align the batch-close transaction so it writes all final fields in one deterministic commit, including closedAt, reiScore, version fields, and a final state flag whose meaning remains coherent after submission.
+Insights schema is still misaligned with the required taxonomy structure
+Issue: Persisted insight output still uses an intermediate AI-centric shape such as errorTag and severity, rather than the approved taxonomy-aligned shape. Required fields like coreTagId, tagName/title, severityLabel, count, sectionType, taxonomyVersion, and policyVersion are missing.
+Expected behavior: Stored insights should use a stable, audit-friendly schema aligned to Taxonomy v1 and should match what the UI is intended to render.
+Suggested fix: Standardize insight storage around the approved taxonomy model. Each stored pattern should be keyed to stable identifiers and should include the fields required for UI rendering and audit.
+Taxonomy v1 has not been implemented end-to-end in persistence or analytics instrumentation
+Issue: Attempt-level storage still does not fully use the approved taxonomy contract, and PostHog confirms that taxonomyVersion and policyVersion are absent from all relevant analytics events.
+Expected behavior: Taxonomy v1 should be reflected consistently in storage, mining output, and analytics instrumentation.
+Suggested fix: Implement the approved taxonomy contract across all layers: attempt persistence, insight storage, and analytics payloads. Add taxonomyVersion and policyVersion to relevant AI, insight, and batch events
+
+
+
+I am going to provide these above to replit so replit can resolve this 

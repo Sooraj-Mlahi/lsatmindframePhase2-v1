@@ -39,6 +39,11 @@ model Batch {
   reiVersion        String?           // "v1.1"
   reiSettingsSnapshot Json?           // Multipliers, caps used for calculation
   
+  // Concurrency lock for pattern mining
+  isMining          Boolean           @default(false)
+  // Taxonomy version written at batch close
+  taxonomyVersion   String?           // "1.0"
+
   // Pattern mining outputs (Sprint 2)
   patternReportOutput Json?
   insightCardsOutput  Json?
