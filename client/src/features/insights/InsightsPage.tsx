@@ -32,7 +32,7 @@ export default function InsightsPage() {
   }, []);
 
   useEffect(() => {
-    if (!loading && !error && patterns.length > 0 && !hasTrackedView) {
+    if (!loading && !error && batchContext !== null && !hasTrackedView) {
       posthog.capture('insights_viewed', {
         user_id: posthog.get_distinct_id() || undefined,
         pattern_count: patterns.length,
@@ -47,7 +47,7 @@ export default function InsightsPage() {
 
       setHasTrackedView(true);
     }
-  }, [loading, error, patterns, trapTags, hasTrackedView, batchContext]);
+  }, [loading, error, batchContext, patterns, trapTags, hasTrackedView]);
 
   const stripParenthetical = (name: string): string =>
     name.replace(/\s*\([^)]*\)\s*$/, '').trim();

@@ -372,12 +372,7 @@ export default function LRPracticeSession() {
   }
 
   const getReflection2Target = (): string => {
-    if (answerResult?.reflection2Target) return answerResult.reflection2Target;
-    const correctAns = answerResult?.correctAnswer || question?.correctAnswer || 'A';
-    const userAns = selectedAnswer || '';
-    if (!answerResult?.isCorrect) return correctAns;
-    const allChoices = ['A', 'B', 'C', 'D', 'E'];
-    return allChoices.find(c => c !== correctAns && c !== userAns) || 'B';
+    return answerResult?.reflection2Target || '';
   };
 
   const isUserAnswerBestTrap = () => {
@@ -614,7 +609,7 @@ export default function LRPracticeSession() {
                   Reflection 1/2
                 </h4>
                 <label className="block text-[11px] font-medium text-text-secondary mb-2" data-testid="label-reflection-1">
-                  Why did you choose ({selectedAnswer})? {question?.bestTrapAnswers?.length ? <span className="text-text-faint">Consider whether {question.bestTrapAnswers.join(', ')} were tempting.</span> : null}
+                  Why did you choose ({selectedAnswer})?
                 </label>
                 <div className="relative">
                   <textarea

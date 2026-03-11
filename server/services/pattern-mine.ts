@@ -272,15 +272,30 @@ export async function generateAndCacheInsights(userId: string, batchId: string):
 
     const payload = { patterns: patternsWithInsights, trapTags };
 
-    // Persist and release the mining lock atomically
-    await prisma.batch.update({
-        where: { id: batchId },
-        data: {
-            insightCardsOutput: payload as any,
-            insightsGenerated: true,
-            isMining: false,
-        },
-    });
+    // Persist and release the mining lock atomically.
+    // isMining=false is written here on success; the finally block handles failure.
+    let miningReleased = false;
+    try {
+        await prisma.batch.update({
+            where: { id: batchId },
+            data: {
+                insightCardsOutput: payload as any,
+                insightsGenerated: true,
+                isMining: false,
+            },
+        });
+        miningReleased = true;
+    } finally {
+        // Always release isMining if the success path did not do so
+        if (!miningReleased) {
+            await prisma.batch.update({
+                where: { id: batchId },
+                data: { isMining: false },
+            }).catch((releaseErr: any) => {
+                console.error(`[Pattern-Mine] CRITICAL: failed to release isMining for batch ${batchId}:`, releaseErr);
+            });
+        }
+    }
 
     captureEvent('insights_generated', userId, {
         user_id: userId,
@@ -298,7 +313,9 @@ export async function generateAndCacheInsights(userId: string, batchId: string):
     return payload;
 
     } catch (err) {
-        // Release the mining lock on failure so the batch can be retried
+        // Outer catch handles errors from the try block BEFORE the inner try-finally
+        // (e.g. AI generation failures). isMining is released by the finally block above
+        // or by the outer catch here if the inner try-finally was never reached.
         await prisma.batch.update({
             where: { id: batchId },
             data: { isMining: false },

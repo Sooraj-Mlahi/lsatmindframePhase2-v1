@@ -392,12 +392,7 @@ export default function RCPracticeSession() {
   }
 
   const getReflection2Target = (): string => {
-    if (answerResult?.reflection2Target) return answerResult.reflection2Target;
-    const correctAns = answerResult?.correctAnswer || currentQuestion?.correctAnswer || 'A';
-    const userAns = selectedAnswer || '';
-    if (!answerResult?.isCorrect) return correctAns;
-    const allChoices = ['A', 'B', 'C', 'D', 'E'];
-    return allChoices.find(c => c !== correctAns && c !== userAns) || 'B';
+    return answerResult?.reflection2Target || '';
   };
 
   const isUserAnswerBestTrap = () => {

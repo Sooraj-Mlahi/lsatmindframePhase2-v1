@@ -963,19 +963,22 @@ export async function registerRoutes(
                   console.warn(`[PostHog] batch_completed: batchNumber was null for batch ${batchId}, resolved to ${batchNumber} from closed batch count`);
                 }
 
-                // Atomic single-commit write of all final batch fields
-                await prisma.batch.update({
-                  where: { id: batchId },
-                  data: {
-                    reiScore,
-                    reiVersion: 'v1.1',
-                    taxonomyVersion: '1.0',
-                    reiSettingsSnapshot: getREISettingsSnapshot() as any,
-                    status: 'CLOSED',
-                    closedAt: new Date(),
-                    eligibleToSubmit: false,
-                  }
-                });
+                // Atomic single-commit write of all final batch fields — wrapped in transaction
+                // so batch_completed fires only after the DB write is confirmed
+                await prisma.$transaction([
+                  prisma.batch.update({
+                    where: { id: batchId },
+                    data: {
+                      reiScore,
+                      reiVersion: 'v1.1',
+                      taxonomyVersion: '1.0',
+                      reiSettingsSnapshot: getREISettingsSnapshot() as any,
+                      status: 'CLOSED',
+                      closedAt: new Date(),
+                      eligibleToSubmit: false,
+                    },
+                  }),
+                ]);
                 console.log(`[Session Complete] Batch ${batchId} CLOSED atomically — REI=${reiScore}, reiVersion=v1.1, taxonomyVersion=1.0`);
 
                 captureEvent('batch_completed', session.userId, {

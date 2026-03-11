@@ -1,0 +1,24 @@
+Reflection 1 text is leaking extra internal guidance and contains bad grammar
+Issue: In Reflection 1, additional faint text appears after the prompt, such as “consider whether A were tempting” or “consider whether C, E were tempting.” This text appears inconsistent with the intended flow, does not even match what Reflection 2 actually targets, and contains grammar problems.
+Expected behavior: Reflection 1 should show only the approved prompt: “Why did you choose(_)”. It should not leak extra internal logic or mismatched guidance.
+Suggested fix: Remove the leaked helper string entirely. 
+Reflection 1 and Reflection 2 guidance may be drawing from inconsistent sources
+Issue: The extra Reflection 1 helper text does not always appear to align with the actual answer-targeting logic used elsewhere, which suggests multiple sources of truth for prompt guidance.
+Expected behavior: All answer-targeting guidance should come from one deterministic source so the prompts remain consistent.
+Suggested fix: Centralize answer-target computation and ensure any prompt helper text, Reflection 2 targets, and saved metadata all derive from the same server-side logic.
+AI telemetry payloads are still missing required debugging context
+Issue: /pattern-mine AI success events still lack key business-context fields such as batch_number, section_type, user_id, rei_value, and pattern_count.
+Expected behavior: AI telemetry should include enough batch and user context to support debugging and reliability analysis.
+Suggested fix: Expand /pattern-mine telemetry so each event includes batchId, batch_number, section_type, user_id, schema_valid, retry_count, latencyMs, and any relevant batch result fields.
+Batch lifecycle tracking is inconsistent across PostHog events
+Issue: batch_started logged one batchId, while insights_generated and all /pattern-mine AI events logged a different batchId for what appears to be the same user flow.
+Expected behavior: All lifecycle, AI, and insights events for the same submitted batch must reference the same batch identifier.
+Suggested fix: Audit the batch handoff across client, backend, and analytics capture. Ensure one canonical batch object is created and reused across batch_started, AI calls, batch close, and insights events.
+PostHog insights_viewed is not firing correctly
+Issue: The standard insights_viewed event did not fire. Instead, first_batch_insights_viewed appeared with pattern_count = 0 and fired before batch_started, which is a sequencing anomaly.
+Expected behavior: The correct insights_viewed event should fire when the user actually views the insights for the submitted batch, and its timing should be consistent with the batch lifecycle.
+Suggested fix: Standardize the insights-view event path, retire or isolate legacy event names if needed, and ensure the viewed event is emitted only after the correct submitted batch and persisted insights exist.
+PostHog batch_completed is still missing for submitted batches
+Issue: The submitted LR batch generated insights, but no batch_completed event fired in PostHog.
+Expected behavior: batch_completed must fire exactly once per submitted batch, after the batch is successfully closed and final fields are written.
+Suggested fix: Emit batch_completed from the same server-side close/finalization path that writes the CLOSED batch state. Add a guard so it cannot duplicate and cannot be skipped.
