@@ -83,32 +83,7 @@ export default function InsightsPage() {
     return Array.from(map.values()).sort((a, b) => b.occurrences - a.occurrences);
   };
 
-  const groupTrapTags = (raw: TrapTag[]): TrapTag[] => {
-    const map = new Map<string, TrapTag>();
-    for (const t of raw) {
-      const base = stripParenthetical(t.tagName);
-      const existing = map.get(base);
-      if (!existing) {
-        map.set(base, { ...t, tagName: base });
-      } else {
-        existing.occurrences += t.occurrences;
-        existing.totalAttempts = (existing.totalAttempts ?? existing.occurrences) + (t.totalAttempts ?? t.occurrences);
-        existing.nonDefaultConfidenceCount = (existing.nonDefaultConfidenceCount ?? 0) + (t.nonDefaultConfidenceCount ?? 0);
-        const severityRank: Record<string, number> = { high: 3, medium: 2, stabilizing: 1 };
-        if ((severityRank[t.severity ?? ''] ?? 0) > (severityRank[existing.severity ?? ''] ?? 0)) {
-          existing.severity = t.severity;
-        }
-        const combinedTypes = new Set([...(existing.questionTypes || []), ...(t.questionTypes || [])]);
-        existing.questionTypes = Array.from(combinedTypes);
-        const combinedSignals = new Set([...(existing.matchedSignals || []), ...(t.matchedSignals || [])]);
-        existing.matchedSignals = Array.from(combinedSignals);
-      }
-    }
-    return Array.from(map.values()).sort((a, b) => b.occurrences - a.occurrences);
-  };
-
   const groupedPatterns = groupPatterns(patterns);
-  const groupedTrapTags = groupTrapTags(trapTags);
 
   // Prefer server-provided severity (backend is source-of-truth). Fallback to count-based mapping.
   const resolveSeverity = (serverSeverity: string | undefined | null, occurrences?: number) => {
@@ -168,7 +143,7 @@ export default function InsightsPage() {
             Try Again
           </button>
         </div>
-      ) : patterns.length === 0 && trapTags.length === 0 ? (
+      ) : patterns.length === 0 ? (
         <div className="text-center py-16">
           <span className="material-symbols-outlined text-5xl text-text-faint mb-4 block">psychology</span>
           <h3 className="text-lg text-text-main mb-2">No Patterns Detected Yet</h3>
@@ -288,70 +263,6 @@ export default function InsightsPage() {
             );
           })}
 
-          {groupedTrapTags.length > 0 && (
-            <>
-              <h2 className="font-mono text-[11px] text-text-faint uppercase tracking-widest mb-6 border-b border-border-subtle pb-2 mt-12">
-                Trap Patterns (Deterministic Analysis)
-              </h2>
-
-              <div className="grid gap-4">
-                {groupedTrapTags.map((tag, index) => {
-                  const severity = resolveSeverity(tag.severity, tag.occurrences);
-
-                  return (
-                    <div
-                      key={tag.tagId}
-                      className="bg-surface/50 border border-border-subtle rounded-lg p-6"
-                      data-testid={`trap-tag-${index}`}
-                    >
-                      <div className="flex items-start justify-between mb-3">
-                        <div className="flex items-center gap-3">
-                          <span className="p-1.5 rounded bg-accent-indigo/10 text-accent-indigo">
-                            <span className="material-symbols-outlined text-[16px]">target</span>
-                          </span>
-                          <h3 className="text-base font-light text-text-main">{tag.tagName}</h3>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <span className={cn(
-                            "text-[10px] font-mono px-2 py-0.5 rounded",
-                            `text-${severity.color} border border-${severity.color}/20 bg-${severity.color}/5`
-                          )}>
-                            {tag.occurrences}x
-                          </span>
-                        </div>
-                      </div>
-
-                      <div className="pl-9 space-y-2">
-                        <div className="flex flex-wrap items-center gap-3 text-xs text-text-secondary">
-                          <span className="flex items-center gap-1.5">
-                            <span className="material-symbols-outlined text-[12px]">category</span>
-                            {tag.questionTypes?.join(", ") || "Unknown"}
-                          </span>
-                          <span className="flex items-center gap-1.5">
-                            <span className="material-symbols-outlined text-[12px]">speed</span>
-                            Avg confidence: {tag.avgConfidence ?? 0}/5
-                          </span>
-                        </div>
-
-                        {tag.matchedSignals && tag.matchedSignals.length > 0 && (
-                          <div className="flex flex-wrap gap-1.5 mt-2">
-                            {tag.matchedSignals.slice(0, 4).map((signal, i) => (
-                              <span
-                                key={i}
-                                className="text-[10px] font-mono px-2 py-0.5 bg-background border border-border-subtle rounded text-text-faint"
-                              >
-                                {signal}
-                              </span>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </>
-          )}
         </div>
       )}
     </div>

@@ -1,0 +1,20 @@
+Feedback page count language is still unclear
+Issue: The feedback page said “Patterns extracted from 10 questions” even though 20 questions were completed. It also paired that with a pattern count in a way that is unclear to the user.
+Expected behavior: The page should clearly distinguish among total questions answered, attempts analyzed, patterns extracted, and cards shown.
+Suggested fix: Use precise wording or store/display both metrics explicitly so the user understands what each count refers to.
+Dashboard deep-insights cards are leaking internal labels and counts
+Issue: The dashboard deep-insights segment is labeling patterns as “trap” and showing counts such as “4 times” or “7 times.” This is not the intended UI and exposes internal counting language that should not surface to the user.
+Expected behavior: The dashboard should display clean, student-facing pattern names and summaries without leaking raw count labels or internal trap terminology unless explicitly designed that way.
+Suggested fix: Revert the dashboard card presentation to the approved user-facing format. Remove surfaced count labels from this component and remove “trap” labeling unless it is intentionally part of the final UX.
+Insights page is leaking internal taxonomy IDs in the UI
+Issue: The main Active Patterns cards are displaying internal names such as LR_CORE_CAUSAL_CORRELATION, LR_CORE_LOGIC_FALSE_CHOICE, LR_CORE_FIDELITY_DISTORTION, and LR_CORE_ROLE_SUPPORT_MISMATCH.
+Expected behavior: The UI should show clean display names such as “Correlation vs Causation,” “False Choice,” “Distortion,” or other approved user-facing names, not engine identifiers.
+Suggested fix: Add a proper presentation mapping from taxonomy IDs to display labels and ensure the frontend never renders raw internal IDs.
+Insights page has an unexpected second “Trap Patterns” section
+Issue: Below the main Active Patterns section, the page shows a second section labeled as trap patterns / deterministic analysis. This appears to be an older or debug-style output and creates a split, duplicated experience.
+Expected behavior: The insights page should present one coherent pattern experience, not two competing sections with different styles and logic.
+Suggested fix: Remove the legacy/debug deterministic section from the user-facing page or merge it into the primary insights presentation using the approved design.
+Insights page is surfacing raw occurrence counts in the UI
+Issue: The secondary pattern section shows counts like “Out of Scope 4x” and “Assumption Misfit 4x.” Those raw counts are not supposed to surface in the current UI.
+Expected behavior: Internal occurrence counts may be stored, but they should not leak into the user-facing UI unless explicitly designed into the experience.
+Suggested fix: Remove surfaced raw count labels from the current frontend and keep counts internal unless and until a deliberate UX decision is made to show them.

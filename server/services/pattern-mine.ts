@@ -3,7 +3,7 @@ import { prisma } from '../db';
 import { calculateREI } from './rei-engine';
 import { generatePatternInsight, setAiLogContext, clearAiLogContext } from '../ai-service';
 import { captureEvent } from './posthog-service';
-import { type TrapTagResult } from '../trap-tag-service';
+import { type TrapTagResult, getDisplayName } from '../trap-tag-service';
 
 interface PatternReport {
     topTags: any[];
@@ -181,12 +181,12 @@ export async function generateAndCacheInsights(userId: string, batchId: string):
 
     const patterns = Array.from(patternMap.values()).map((p) => ({
         // Legacy UI fields (kept for backward compat)
-        errorTag: p.tag,
+        errorTag: getDisplayName(p.tag),
         occurrences: p.count,
         severity: computeSeverityLabel(p.count),
         // Taxonomy v1 aligned fields
         coreTagId: p.tag,
-        tagName: p.tag,
+        tagName: getDisplayName(p.tag),
         severityLabel: computeSeverityLabel(p.count),
         count: p.count,
         sectionType,
@@ -208,7 +208,7 @@ export async function generateAndCacheInsights(userId: string, batchId: string):
                 where: {
                     batchId,
                     isCorrect: false,
-                    errorTag: p.errorTag,
+                    errorTag: p.coreTagId,
                 },
                 select: { whyWrongAppealed: true },
                 take: 3,

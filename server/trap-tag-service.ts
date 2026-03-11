@@ -720,4 +720,19 @@ export function extractTrapTagsForChoice(
   return extractTrapTags(fallbackTexts.join(' '), questionType);
 }
 
+/**
+ * Map a Core-24 taxonomy ID (e.g. LR_CORE_CAUSAL_CORRELATION) to its
+ * student-facing display name (e.g. "Correlation vs. Causation").
+ * Falls back to a humanised version of the ID if not found.
+ */
+export function getDisplayName(coreId: string): string {
+  const signal = CORE24_SIGNAL_MAP.find(s => s.coreId === coreId);
+  if (signal) return signal.displayName;
+  // Graceful fallback: strip prefix and convert underscores to spaces
+  return coreId
+    .replace(/^LR_CORE_[A-Z]+_/, '')
+    .replace(/_/g, ' ')
+    .replace(/\b\w/g, c => c.toUpperCase());
+}
+
 export { LEGACY_TO_CORE24, CORE24_SIGNAL_MAP, VALID_CORE24_IDS };

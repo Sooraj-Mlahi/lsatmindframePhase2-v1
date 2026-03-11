@@ -2,7 +2,7 @@ import type { Express, Request, Response, NextFunction } from "express";
 import { createServer, type Server } from "http";
 import { prisma } from "./db";
 import { z } from "zod";
-import { extractTrapTags, extractTrapTagsForChoice, type ChoiceExplanations, type TrapTagResult } from './trap-tag-service';
+import { extractTrapTags, extractTrapTagsForChoice, getDisplayName, type ChoiceExplanations, type TrapTagResult } from './trap-tag-service';
 import { generateInlineInsight, generateErrorTag, generatePatternInsight, setAiLogContext, clearAiLogContext } from './ai-service';
 import { calculateREI, selectAcceptedTags, getREISettingsSnapshot } from './services/rei-engine';
 import { checkBatchEligibility, updateBatchEligibility, getEligibilityStatus } from './services/batch-eligibility';
@@ -1922,11 +1922,16 @@ export async function registerRoutes(
         select: { id: true, insightCardsOutput: true, insightsGenerated: true, batchNumber: true, sectionType: true },
       });
 
+      const totalBatchQuestions = latestClosedBatch
+        ? await prisma.sessionQuestion.count({ where: { batchId: latestClosedBatch.id } })
+        : 0;
+
       const batchContext = latestClosedBatch ? {
         batchId: latestClosedBatch.id,
         batch_number: latestClosedBatch.batchNumber,
         section_type: latestClosedBatch.sectionType || null,
         app_version: getAppVersion(),
+        stats: { total_batch_questions: totalBatchQuestions },
       } : null;
 
       if (latestClosedBatch?.insightsGenerated && latestClosedBatch.insightCardsOutput &&
@@ -1950,7 +1955,16 @@ export async function registerRoutes(
         } catch (err) {
           console.warn('First-batch insights check failed:', err);
         }
-        return res.json({ ...(latestClosedBatch.insightCardsOutput as any), batchContext });
+        const cachedPayload = latestClosedBatch.insightCardsOutput as any;
+        // Apply display-name mapping to cached patterns so LR_CORE_* IDs never surface to the UI
+        if (Array.isArray(cachedPayload.patterns)) {
+          cachedPayload.patterns = cachedPayload.patterns.map((p: any) => ({
+            ...p,
+            errorTag: getDisplayName(p.coreTagId || p.errorTag || ''),
+            tagName: getDisplayName(p.coreTagId || p.tagName || ''),
+          }));
+        }
+        return res.json({ ...cachedPayload, batchContext });
       }
 
       // Get incorrect questions with error tags or trap tags
@@ -2058,7 +2072,8 @@ export async function registerRoutes(
       };
 
       const patterns = Array.from(patternMap.values()).map((p) => ({
-        errorTag: p.tag,
+        errorTag: getDisplayName(p.tag),
+        coreTagId: p.tag,
         occurrences: p.count,
         severity: computeSeverityLabel(p.count),
         questionTypes: Array.from(p.questionTypes),
@@ -2078,7 +2093,7 @@ export async function registerRoutes(
             where: {
               session: { userId },
               isCorrect: false,
-              errorTag: p.errorTag
+              errorTag: p.coreTagId,
             },
             select: {
               whyWrongAppealed: true
