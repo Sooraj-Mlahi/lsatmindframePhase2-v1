@@ -1,0 +1,57 @@
+ Taxonomy v1 has not been implemented end-to-end in persistence 
+or analytics instrumentation 
+Issue: Attempt-level storage still does not fully use the approved taxonomy contract, and 
+PostHog confirms that taxonomyVersion and policyVersion are absent from all 
+relevant analytics events. 
+Expected behavior: Taxonomy v1 should be reflected consistently in storage, mining 
+output, and analytics instrumentation. 
+Suggested fix: Implement the approved taxonomy contract across all layers: attempt 
+persistence, insight storage, and analytics payloads. Add taxonomyVersion and 
+policyVersion to relevant AI, insight, and batch events. 
+6. Attempt-level tagging is improved but still incomplete 
+Issue: Tag persistence is much better than before, but 1 incorrect attempt is still missing 
+wrongChoiceTags, and the stored tag format does not match the approved taxonomy 
+contract. 
+Expected behavior: All incorrect attempts should receive deterministic wrong-choice 
+tags, and accepted reflection tags should be stored in the approved structure whenever 
+returned and accepted. 
+Suggested fix: Repair the remaining gap in wrong-choice tagging and align the saved 
+shape to the new taxonomy schema so storage is complete and consistent. 
+7. Reflection 2 is now persisting, but exact auditability is still 
+incomplete 
+Issue: reflection2Target is now stored for all attempts, which is good progress, but 
+exact UI-to-database reconciliation remains difficult because there is no reliable question 
+ordering or question-number field that lets us map sampled UI questions to specific rows 
+with certainty. 
+Expected behavior: Reflection 2 targeting should be both correct and fully auditable per 
+attempt. 
+Suggested fix: Persist enough attempt-level identity to reconcile a UI question with a 
+unique backend row, such as a stable question number or ordered attempt index within 
+the batch. 
+8. Session guard still fails on direct URL navigation 
+Issue: In-app navigation is blocked during a live session, but direct navigation to 
+/dashboard still bypasses the guard and silently drops the active session. 
+Expected behavior: Any navigation path away from an active session, including direct 
+URL entry, should respect session state and trigger the correct leave or recovery 
+behavior. 
+Suggested fix: Implement a route-level guard tied to true session state rather than 
+relying only on UI navigation removal. 
+9. Session recovery is still not implemented correctly 
+Issue: Returning to /practice/session after leaving an active session creates a new 
+session instead of resuming the interrupted one. Supabase also shows multiple orphan 
+in_progress sessions. 
+Expected behavior: If a session is active, the app should resume that session or 
+explicitly offer recovery. It should not silently create a fresh session while older 
+interrupted sessions remain open. 
+Suggested fix: Add real session lifecycle management with resume logic, 
+abandonment/closure rules, and cleanup for interrupted sessions. 
+10. Partial and abandoned sessions still appear to affect accuracy 
+metrics 
+Issue: UI regression testing showed Global Accuracy and LR Accuracy shifting after 
+sub-threshold sessions, and Supabase confirms that partial attempts are being persisted 
+and batch-linked in a way that could affect aggregates. 
+Expected behavior: The rule for how early-ended or sub-threshold work affects 
+accuracy must be explicit and implemented consistently. 
+Suggested fix: Decide whether partial attempts count toward accuracy. If they should 
+not, exclude them from accuracy aggregates. If they should, state that rule clearly in the 
+product and implement it consistently across dashboard metrics. 

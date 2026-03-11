@@ -402,6 +402,17 @@ export async function registerRoutes(
         });
       }
 
+      // Issue 9: Session recovery — return the existing in_progress session instead of
+      // creating a new one. This prevents orphaned sessions and allows seamless resume.
+      const existingSession = await prisma.session.findFirst({
+        where: { userId, sessionType, status: 'in_progress' },
+        orderBy: { startedAt: 'desc' },
+      });
+      if (existingSession) {
+        console.log(`[Session Start] Resuming existing in_progress session ${existingSession.id} for user ${userId}`);
+        return res.json({ ...existingSession, resumed: true });
+      }
+
       const session = await prisma.session.create({
         data: {
           userId,
@@ -646,6 +657,13 @@ export async function registerRoutes(
 
       const batchId = await getOrCreateOpenBatch(fullSession.userId, fullSession.sessionType as 'LR' | 'RC');
 
+      // Issue 7: Calculate displayIndex (1-based) for deterministic UI-to-DB reconciliation.
+      // This is the count of existing questions in this session + 1.
+      const existingQuestionCount = await prisma.sessionQuestion.count({
+        where: { sessionId: data.sessionId },
+      });
+      const displayIndex = existingQuestionCount + 1;
+
       let correctAnswer: string;
       let isCorrect: boolean;
 
@@ -676,6 +694,7 @@ export async function registerRoutes(
             timeSpent: data.timeSpent,
             isCorrect,
             reflection2Target,
+            displayIndex,
             snapshotDifficultyBars: question.difficultyBars,
             snapshotBestTrapAnswers: question.bestTrapAnswers,
             snapshotQuestionType: question.questionType,
@@ -729,6 +748,7 @@ export async function registerRoutes(
             timeSpent: data.timeSpent,
             isCorrect,
             reflection2Target,
+            displayIndex,
             snapshotQuestionType: "RC",
             snapshotPassageId: question.passageId,
             snapshotBestTrapAnswers: question.bestTrapAnswers || null,
@@ -2349,9 +2369,16 @@ export async function registerRoutes(
         return res.status(400).json({ error: "userId is required" });
       }
 
-      // Get all sessions (both in_progress and completed) for metrics
+      // Issue 10: Exclude ghost sessions (started but 0 questions answered) so they
+      // don't dilute Global Accuracy, LR Accuracy, or RC Accuracy.
       const allSessions = await prisma.session.findMany({
-        where: { userId },
+        where: {
+          userId,
+          OR: [
+            { totalQuestions: { gt: 0 } },
+            { isManualEntry: true },
+          ],
+        },
         orderBy: { startedAt: "desc" },
         take: 50,
       });
