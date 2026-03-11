@@ -147,6 +147,9 @@ model SessionQuestion {
   systemExplanationExcerpt String?
   reflection2Target        String?
   
+  // Ordered position within the session (1-based). Enables 100% UI-to-DB reconciliation.
+  displayIndex             Int?
+  
   // REI v1.1 metadata snapshots (captured at attempt time)
   snapshotDifficultyBars   Int?
   snapshotBestTrapAnswers  String[]    @default([])

@@ -677,35 +677,47 @@ export function extractTrapTagsForChoice(
   if (selectedChoice.toUpperCase() === correctAnswer.toUpperCase()) {
     return [];
   }
-  
+
   const normalizedChoice = selectedChoice.toUpperCase() as keyof ChoiceExplanations;
-  const textsToScan: string[] = [];
+  const allChoiceKeys: (keyof ChoiceExplanations)[] = ['A', 'B', 'C', 'D', 'E'];
+
+  // STAGE 1: Primary scan — selected choice explanation only.
+  // This gives the most targeted signal for why THIS specific wrong answer was appealing.
+  const selectedChoiceText = choiceExplanations?.[normalizedChoice]?.trim();
+  if (selectedChoiceText) {
+    const primaryResults = extractTrapTags(selectedChoiceText, questionType);
+    if (primaryResults.length > 0) {
+      return primaryResults;
+    }
+  }
+
+  // STAGE 2: Broadened fallback — fired when:
+  //   (a) choiceExplanations is null entirely, OR
+  //   (b) selected choice's explanation is missing/empty, OR
+  //   (c) primary scan returned no signals.
+  // Combines all other wrong-choice explanations + fullExplanation for wider signal coverage.
+  const fallbackTexts: string[] = [];
 
   if (choiceExplanations) {
-    if (choiceExplanations[normalizedChoice]) {
-      textsToScan.push(choiceExplanations[normalizedChoice]!);
-    }
-
-    const allChoiceKeys: (keyof ChoiceExplanations)[] = ['A', 'B', 'C', 'D', 'E'];
     for (const key of allChoiceKeys) {
       if (key === normalizedChoice) continue;
-      if (key === correctAnswer.toUpperCase()) continue;
-      if (choiceExplanations[key]) {
-        textsToScan.push(choiceExplanations[key]!);
-      }
+      if (key === (correctAnswer.toUpperCase() as keyof ChoiceExplanations)) continue;
+      const text = choiceExplanations[key]?.trim();
+      if (text) fallbackTexts.push(text);
     }
   }
 
-  if (fullExplanation) {
-    textsToScan.push(fullExplanation);
+  // fullExplanation is always the last-resort fallback — ensures every incorrect attempt
+  // can receive at least one deterministic tag even when choice-level data is absent.
+  if (fullExplanation?.trim()) {
+    fallbackTexts.push(fullExplanation.trim());
   }
 
-  if (textsToScan.length === 0) {
+  if (fallbackTexts.length === 0) {
     return [];
   }
 
-  const combinedText = textsToScan.join(' ');
-  return extractTrapTags(combinedText, questionType);
+  return extractTrapTags(fallbackTexts.join(' '), questionType);
 }
 
 export { LEGACY_TO_CORE24, CORE24_SIGNAL_MAP, VALID_CORE24_IDS };
