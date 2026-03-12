@@ -160,6 +160,7 @@ model SessionQuestion {
   // REI v1.1 tag acceptance and weighting
   acceptedTagIds           String[]    @default([])  // Cap 4-5 tags
   tagWeightsUsed           Json?       // { tagId: weight }
+  taxonomyVersion          String?                   // "1.0"
   
   batch                    Batch?      @relation(fields: [batchId], references: [id])
   lrQuestion               LRQuestion? @relation(fields: [lrQuestionId], references: [id])

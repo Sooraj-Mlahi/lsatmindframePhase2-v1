@@ -698,7 +698,6 @@ export async function registerRoutes(
             snapshotDifficultyBars: question.difficultyBars,
             snapshotBestTrapAnswers: question.bestTrapAnswers,
             snapshotQuestionType: question.questionType,
-            taxonomyVersion: '1.0',
           },
         });
 
@@ -754,7 +753,6 @@ export async function registerRoutes(
             snapshotPassageId: question.passageId,
             snapshotBestTrapAnswers: question.bestTrapAnswers || null,
             snapshotDifficultyBars: (question as any).difficultyBars || null,
-            taxonomyVersion: '1.0',
           },
         });
 

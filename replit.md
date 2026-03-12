@@ -35,6 +35,7 @@ Preferred communication style: Simple, everyday language.
 - **Schema location**: Prisma schema is the source of truth (referenced in `server/db.ts`). The `shared/schema.ts` file re-exports Prisma types
 - **Note on Drizzle**: There is a `drizzle.config.ts` file configured for PostgreSQL, but the application primarily uses Prisma for all database operations. The Drizzle config exists but is not the active ORM
 - **Connection**: `server/db.ts` creates a singleton PrismaClient, validates the connection is to Supabase, and applies lightweight runtime migrations on startup
+- **Runtime migrations in db.ts**: `firstBatchInsightsViewed` (User), `reflection2Target` (SessionQuestion), `taxonomyVersion` (SessionQuestion — ADD COLUMN IF NOT EXISTS + SET DEFAULT '1.0' + backfill UPDATE). `taxonomyVersion` is also defined in the `SessionQuestion` Prisma schema model. The `sessionQuestion.create()` calls do NOT pass `taxonomyVersion` explicitly — the DB default handles it (safe for older deployed bundles).
 - **Key models**: User, Session, Batch, Attempt (SessionQuestion), Reflection, ErrorPattern, ReviewItem, LRQuestion, RCPassage, RCQuestion
 
 ### Authentication

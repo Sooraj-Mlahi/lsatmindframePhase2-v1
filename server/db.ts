@@ -52,7 +52,9 @@ export async function verifyDatabaseConnection(): Promise<boolean> {
 
     try {
       await prisma.$executeRawUnsafe('ALTER TABLE "SessionQuestion" ADD COLUMN IF NOT EXISTS "taxonomyVersion" TEXT;');
-      console.log('Runtime migration: ensured SessionQuestion.taxonomyVersion column exists');
+      await prisma.$executeRawUnsafe("ALTER TABLE \"SessionQuestion\" ALTER COLUMN \"taxonomyVersion\" SET DEFAULT '1.0';");
+      await prisma.$executeRawUnsafe('UPDATE "SessionQuestion" SET "taxonomyVersion" = \'1.0\' WHERE "taxonomyVersion" IS NULL;');
+      console.log('Runtime migration: ensured SessionQuestion.taxonomyVersion column exists with default 1.0');
     } catch (mErr) {
       console.warn('Runtime migration for taxonomyVersion failed (non-fatal):', (mErr as any)?.message || mErr);
     }
