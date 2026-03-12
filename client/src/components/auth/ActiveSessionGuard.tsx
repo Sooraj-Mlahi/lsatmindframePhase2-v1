@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import api from "@/lib/api";
 
@@ -14,31 +14,54 @@ interface ActiveSessionInfo {
   completedPassageCount?: number;
 }
 
+function isExemptPath(pathname: string) {
+  return (
+    EXEMPT_ROUTES.some((r) => pathname === r) ||
+    pathname.startsWith("/auth/")
+  );
+}
+
+function isSessionPath(pathname: string) {
+  return SESSION_ROUTES.some((r) => pathname.startsWith(r));
+}
+
+function isPostSessionPath(pathname: string) {
+  return POST_SESSION_ROUTES.some((r) => pathname.startsWith(r));
+}
+
+function needsCheck(pathname: string) {
+  return !isSessionPath(pathname) && !isPostSessionPath(pathname) && !isExemptPath(pathname);
+}
+
 export function ActiveSessionGuard({ children }: { children: React.ReactNode }) {
   const location = useLocation();
   const navigate = useNavigate();
   const [showModal, setShowModal] = useState(false);
+  const [checking, setChecking] = useState(() => needsCheck(location.pathname));
   const [sessionInfo, setSessionInfo] = useState<ActiveSessionInfo | null>(null);
   const [ending, setEnding] = useState(false);
-
-  const isOnSessionRoute = SESSION_ROUTES.some((r) => location.pathname.startsWith(r));
-  const isPostSessionRoute = POST_SESSION_ROUTES.some((r) => location.pathname.startsWith(r));
-  const isExemptRoute = EXEMPT_ROUTES.some((r) => location.pathname === r) ||
-    location.pathname.startsWith("/auth/");
+  const prevPathnameRef = useRef(location.pathname);
 
   useEffect(() => {
-    if (isOnSessionRoute || isExemptRoute || isPostSessionRoute) {
+    const pathname = location.pathname;
+
+    if (!needsCheck(pathname)) {
       setShowModal(false);
+      setChecking(false);
+      prevPathnameRef.current = pathname;
       return;
     }
 
-    const isSubmitting = sessionStorage.getItem('is_submitting') === 'true';
+    const isSubmitting = sessionStorage.getItem("is_submitting") === "true";
     if (isSubmitting) {
-      sessionStorage.removeItem('is_submitting');
+      sessionStorage.removeItem("is_submitting");
       setShowModal(false);
+      setChecking(false);
+      prevPathnameRef.current = pathname;
       return;
     }
 
+    setChecking(true);
     let cancelled = false;
 
     const checkActiveSession = async () => {
@@ -56,21 +79,28 @@ export function ActiveSessionGuard({ children }: { children: React.ReactNode }) 
         if (!cancelled) {
           setShowModal(false);
         }
+      } finally {
+        if (!cancelled) {
+          setChecking(false);
+        }
       }
     };
 
     checkActiveSession();
+    prevPathnameRef.current = pathname;
 
     return () => {
       cancelled = true;
     };
-  }, [location.pathname, isOnSessionRoute, isExemptRoute, isPostSessionRoute]);
+  }, [location.pathname]);
 
   const handleResume = () => {
     if (!sessionInfo) return;
     const isRC = sessionInfo.sessionType === "RC";
-    const count = isRC ? sessionInfo.completedPassageCount : sessionInfo.completedQuestionCount;
-    const countParam = count ? `&completedCount=${count}` : '';
+    const count = isRC
+      ? sessionInfo.completedPassageCount
+      : sessionInfo.completedQuestionCount;
+    const countParam = count ? `&completedCount=${count}` : "";
     const route = isRC
       ? `/practice/rc-session?sessionId=${sessionInfo.sessionId}${countParam}`
       : `/practice/session?sessionId=${sessionInfo.sessionId}${countParam}`;
@@ -83,8 +113,7 @@ export function ActiveSessionGuard({ children }: { children: React.ReactNode }) 
     setEnding(true);
     try {
       await api.post(`/session/${sessionInfo.sessionId}/complete`);
-    } catch {
-    }
+    } catch {}
     setShowModal(false);
     setSessionInfo(null);
     setEnding(false);
@@ -93,6 +122,13 @@ export function ActiveSessionGuard({ children }: { children: React.ReactNode }) 
   return (
     <>
       {children}
+
+      {checking && !showModal && (
+        <div className="fixed inset-0 bg-background/80 backdrop-blur-sm flex items-center justify-center z-[90]" aria-hidden="true">
+          <div className="w-6 h-6 border-2 border-accent-blue border-t-transparent rounded-full animate-spin" />
+        </div>
+      )}
+
       {showModal && (
         <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-[100]">
           <div className="bg-surface border border-border-subtle rounded-lg p-6 w-full max-w-md mx-4 shadow-2xl">
@@ -102,8 +138,10 @@ export function ActiveSessionGuard({ children }: { children: React.ReactNode }) 
             </div>
             <p className="text-sm text-text-secondary mb-6 leading-relaxed">
               You have an active {sessionInfo?.sessionType || "practice"} session in progress
-              {sessionInfo?.completedQuestionCount ? ` (${sessionInfo.completedQuestionCount} question${sessionInfo.completedQuestionCount !== 1 ? 's' : ''} completed)` : ''}. 
-              Would you like to resume where you left off, or end the session?
+              {sessionInfo?.completedQuestionCount
+                ? ` (${sessionInfo.completedQuestionCount} question${sessionInfo.completedQuestionCount !== 1 ? "s" : ""} completed)`
+                : ""}
+              . Would you like to resume where you left off, or end the session?
             </p>
             <div className="flex gap-3">
               <button
