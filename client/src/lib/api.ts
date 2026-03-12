@@ -424,7 +424,7 @@ export interface BatchContext {
   batch_number: number;
   section_type: string | null;
   app_version?: string;
-  stats?: { total_batch_questions: number };
+  stats?: { total_batch_questions: number; error_count: number };
 }
 
 export interface PatternsResponse {

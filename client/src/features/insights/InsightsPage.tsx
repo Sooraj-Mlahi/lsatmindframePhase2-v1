@@ -161,7 +161,9 @@ export default function InsightsPage() {
       ) : (
         <div className="space-y-8">
           <h2 className="font-mono text-[11px] text-text-faint uppercase tracking-widest mb-6 border-b border-border-subtle pb-2">
-            Active Patterns (Ranked by Frequency)
+            {batchContext?.stats?.error_count !== undefined && batchContext?.stats?.total_batch_questions !== undefined
+              ? `Patterns from ${batchContext.stats.error_count} errors in ${batchContext.stats.total_batch_questions} questions`
+              : 'Active Patterns (Ranked by Frequency)'}
           </h2>
 
           {groupedPatterns.map((pattern, index) => {

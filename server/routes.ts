@@ -698,6 +698,7 @@ export async function registerRoutes(
             snapshotDifficultyBars: question.difficultyBars,
             snapshotBestTrapAnswers: question.bestTrapAnswers,
             snapshotQuestionType: question.questionType,
+            taxonomyVersion: '1.0',
           },
         });
 
@@ -753,6 +754,7 @@ export async function registerRoutes(
             snapshotPassageId: question.passageId,
             snapshotBestTrapAnswers: question.bestTrapAnswers || null,
             snapshotDifficultyBars: (question as any).difficultyBars || null,
+            taxonomyVersion: '1.0',
           },
         });
 
@@ -1925,16 +1927,19 @@ export async function registerRoutes(
         select: { id: true, insightCardsOutput: true, insightsGenerated: true, batchNumber: true, sectionType: true },
       });
 
-      const totalBatchQuestions = latestClosedBatch
-        ? await prisma.sessionQuestion.count({ where: { batchId: latestClosedBatch.id } })
-        : 0;
+      const [totalBatchQuestions, errorCount] = latestClosedBatch
+        ? await Promise.all([
+            prisma.sessionQuestion.count({ where: { batchId: latestClosedBatch.id } }),
+            prisma.sessionQuestion.count({ where: { batchId: latestClosedBatch.id, isCorrect: false } }),
+          ])
+        : [0, 0];
 
       const batchContext = latestClosedBatch ? {
         batchId: latestClosedBatch.id,
         batch_number: latestClosedBatch.batchNumber,
         section_type: latestClosedBatch.sectionType || null,
         app_version: getAppVersion(),
-        stats: { total_batch_questions: totalBatchQuestions },
+        stats: { total_batch_questions: totalBatchQuestions, error_count: errorCount },
       } : null;
 
       if (latestClosedBatch?.insightsGenerated && latestClosedBatch.insightCardsOutput &&

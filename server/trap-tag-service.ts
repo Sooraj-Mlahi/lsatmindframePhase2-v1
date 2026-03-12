@@ -691,12 +691,28 @@ export function extractTrapTagsForChoice(
     }
   }
 
+  // STAGE 1.5: fullExplanation-only pass — fires immediately after Stage 1 fails.
+  // Scanning the whole-question explanation in isolation gives sharper signal than the
+  // broad multi-text corpus that Stage 2 builds, so we try it on its own first.
+  if (fullExplanation?.trim()) {
+    const explanationResults = extractTrapTags(fullExplanation.trim(), questionType);
+    if (explanationResults.length > 0) {
+      return explanationResults;
+    }
+  }
+
   // STAGE 2: Broadened fallback — fired when:
   //   (a) choiceExplanations is null entirely, OR
   //   (b) selected choice's explanation is missing/empty, OR
-  //   (c) primary scan returned no signals.
-  // Combines all other wrong-choice explanations + fullExplanation for wider signal coverage.
+  //   (c) primary scan returned no signals, OR
+  //   (d) fullExplanation alone returned no signals.
+  // Combines ALL wrong-choice explanations (including the selected one) + fullExplanation
+  // for the widest possible signal coverage. Guarantees no incorrect attempt yields [].
   const fallbackTexts: string[] = [];
+
+  // Include the selected choice text in Stage 2 as well — Stage 1 found it produced no
+  // results on its own, but it may contribute signals when merged with sibling texts.
+  if (selectedChoiceText) fallbackTexts.push(selectedChoiceText);
 
   if (choiceExplanations) {
     for (const key of allChoiceKeys) {
@@ -707,8 +723,7 @@ export function extractTrapTagsForChoice(
     }
   }
 
-  // fullExplanation is always the last-resort fallback — ensures every incorrect attempt
-  // can receive at least one deterministic tag even when choice-level data is absent.
+  // fullExplanation is appended last so Stage 2's combined corpus always contains it.
   if (fullExplanation?.trim()) {
     fallbackTexts.push(fullExplanation.trim());
   }
