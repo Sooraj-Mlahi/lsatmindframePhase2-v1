@@ -1972,6 +1972,18 @@ export async function registerRoutes(
             tagName: getDisplayName(p.coreTagId || p.tagName || ''),
           }));
         }
+        // Emit insights_viewed server-side — fires exactly when data is delivered to the client
+        captureEvent('insights_viewed', userId, {
+          user_id: userId,
+          pattern_count: Array.isArray(cachedPayload.patterns) ? cachedPayload.patterns.length : 0,
+          trap_tag_count: Array.isArray(cachedPayload.trapTags) ? cachedPayload.trapTags.length : 0,
+          batchId: batchContext?.batchId || undefined,
+          batch_number: batchContext?.batch_number || undefined,
+          section_type: batchContext?.section_type || undefined,
+          app_version: getAppVersion(),
+          source: 'cached',
+          timestamp: new Date().toISOString(),
+        });
         return res.json({ ...cachedPayload, batchContext });
       }
 
@@ -2210,6 +2222,19 @@ export async function registerRoutes(
           },
         }).catch(err => console.error('Failed to cache insights:', err));
       }
+
+      // Emit insights_viewed server-side — fires exactly when data is delivered to the client
+      captureEvent('insights_viewed', userId, {
+        user_id: userId,
+        pattern_count: finalPatterns.length,
+        trap_tag_count: trapTags.length,
+        batchId: batchContext?.batchId || undefined,
+        batch_number: batchContext?.batch_number || undefined,
+        section_type: batchContext?.section_type || undefined,
+        app_version: getAppVersion(),
+        source: 'live',
+        timestamp: new Date().toISOString(),
+      });
 
       res.json(responsePayload);
     } catch (error) {

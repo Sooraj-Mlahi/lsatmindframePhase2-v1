@@ -2,14 +2,12 @@ import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { getErrorPatterns, type ErrorPattern, type TrapTag, type BatchContext } from "@/lib/api";
 import { cn } from "@/lib/utils";
-import { posthog } from "@/lib/posthog";
 
 export default function InsightsPage() {
   const [patterns, setPatterns] = useState<ErrorPattern[]>([]);
   const [trapTags, setTrapTags] = useState<TrapTag[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [hasTrackedView, setHasTrackedView] = useState(false);
   const [batchContext, setBatchContext] = useState<BatchContext | null>(null);
 
   useEffect(() => {
@@ -30,24 +28,6 @@ export default function InsightsPage() {
 
     fetchPatterns();
   }, []);
-
-  useEffect(() => {
-    if (!loading && !error && batchContext !== null && !hasTrackedView) {
-      posthog.capture('insights_viewed', {
-        user_id: posthog.get_distinct_id() || undefined,
-        pattern_count: patterns.length,
-        trap_tag_count: trapTags.length,
-        batchId: batchContext?.batchId || undefined,
-        batch_number: batchContext?.batch_number || undefined,
-        section_type: batchContext?.section_type || undefined,
-        pilot_cohort: 'pilot_1',
-        app_version: batchContext?.app_version || '1.0.0',
-        env: import.meta.env.MODE === 'production' ? 'prod' : (import.meta.env.MODE === 'staging' ? 'staging' : 'dev'),
-      });
-
-      setHasTrackedView(true);
-    }
-  }, [loading, error, batchContext, patterns, trapTags, hasTrackedView]);
 
   const stripParenthetical = (name: string): string =>
     name.replace(/\s*\([^)]*\)\s*$/, '').trim();
