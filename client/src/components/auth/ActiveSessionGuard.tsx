@@ -33,11 +33,18 @@ function needsCheck(pathname: string) {
   return !isSessionPath(pathname) && !isPostSessionPath(pathname) && !isExemptPath(pathname);
 }
 
-function getStoredSession(): { sessionId: string; sessionType: string } | null {
+interface StoredSession {
+  sessionId: string;
+  sessionType: string;
+  count: number;
+}
+
+function getStoredSession(): StoredSession | null {
   try {
     const id = sessionStorage.getItem("active_session_id");
     const type = sessionStorage.getItem("active_session_type");
-    if (id) return { sessionId: id, sessionType: type || "LR" };
+    const count = parseInt(sessionStorage.getItem("active_session_count") || "0", 10);
+    if (id) return { sessionId: id, sessionType: type || "LR", count: isNaN(count) ? 0 : count };
   } catch {}
   return null;
 }
@@ -46,6 +53,7 @@ export function clearStoredSession() {
   try {
     sessionStorage.removeItem("active_session_id");
     sessionStorage.removeItem("active_session_type");
+    sessionStorage.removeItem("active_session_count");
   } catch {}
 }
 
@@ -53,6 +61,12 @@ export function storeActiveSession(sessionId: string, sessionType: string) {
   try {
     sessionStorage.setItem("active_session_id", sessionId);
     sessionStorage.setItem("active_session_type", sessionType);
+  } catch {}
+}
+
+export function updateStoredSessionCount(count: number) {
+  try {
+    sessionStorage.setItem("active_session_count", String(count));
   } catch {}
 }
 
@@ -71,11 +85,17 @@ export function ActiveSessionGuard({ children }: { children: React.ReactNode }) 
   const [checking, setChecking] = useState<boolean>(
     () => initShouldCheck && !initIsSubmitting && !initStored
   );
-  const [sessionInfo, setSessionInfo] = useState<ActiveSessionInfo | null>(() =>
-    initStored
-      ? { active: true, sessionId: initStored.sessionId, sessionType: initStored.sessionType }
-      : null
-  );
+  const [sessionInfo, setSessionInfo] = useState<ActiveSessionInfo | null>(() => {
+    if (!initStored) return null;
+    const isRC = initStored.sessionType === "RC";
+    return {
+      active: true,
+      sessionId: initStored.sessionId,
+      sessionType: initStored.sessionType,
+      completedQuestionCount: isRC ? undefined : initStored.count || undefined,
+      completedPassageCount: isRC ? initStored.count || undefined : undefined,
+    };
+  });
   const [ending, setEnding] = useState(false);
 
   useEffect(() => {
@@ -101,7 +121,14 @@ export function ActiveSessionGuard({ children }: { children: React.ReactNode }) 
     const stored = getStoredSession();
 
     if (stored) {
-      setSessionInfo({ active: true, sessionId: stored.sessionId, sessionType: stored.sessionType });
+      const isRC = stored.sessionType === "RC";
+      setSessionInfo({
+        active: true,
+        sessionId: stored.sessionId,
+        sessionType: stored.sessionType,
+        completedQuestionCount: isRC ? undefined : stored.count || undefined,
+        completedPassageCount: isRC ? stored.count || undefined : undefined,
+      });
       setShowModal(true);
       setChecking(false);
     } else if (isSessionPath(prevPathname)) {

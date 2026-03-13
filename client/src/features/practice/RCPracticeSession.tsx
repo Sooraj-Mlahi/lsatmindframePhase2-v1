@@ -14,7 +14,7 @@ import {
   type RCQuestion,
   type Session
 } from "@/lib/api";
-import { storeActiveSession, clearStoredSession } from "@/components/auth/ActiveSessionGuard";
+import { storeActiveSession, clearStoredSession, updateStoredSessionCount } from "@/components/auth/ActiveSessionGuard";
 
 type AnswerChoice = { id: string; text: string };
 
@@ -173,6 +173,12 @@ export default function RCPracticeSession() {
     
     initSession();
   }, [searchParams]);
+
+  useEffect(() => {
+    if (session) {
+      updateStoredSessionCount(completedPassageCount);
+    }
+  }, [completedPassageCount, session]);
 
   const loadNextPassage = async (sessionId: string) => {
     try {
