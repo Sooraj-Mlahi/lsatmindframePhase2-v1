@@ -106,6 +106,7 @@ async function authMiddleware(req: Request, res: Response, next: NextFunction) {
 const startSessionSchema = z.object({
   userId: z.string().uuid().optional(),
   sessionType: z.enum(["LR", "RC"]),
+  forceNew: z.boolean().optional(),
 });
 
 const submitAnswerSchema = z.object({
@@ -381,7 +382,7 @@ export async function registerRoutes(
    */
   app.post("/api/session/start", async (req, res) => {
     try {
-      const { userId: bodyUserId, sessionType } = startSessionSchema.parse(req.body);
+      const { userId: bodyUserId, sessionType, forceNew } = startSessionSchema.parse(req.body);
 
       // Prefer authenticated user ID, fall back to body userId for backwards compatibility
       const userId = req.userId || bodyUserId;
@@ -402,15 +403,32 @@ export async function registerRoutes(
         });
       }
 
-      // Issue 9: Session recovery — return the existing in_progress session instead of
-      // creating a new one. This prevents orphaned sessions and allows seamless resume.
+      // Check for any existing in_progress session (regardless of sessionType)
       const existingSession = await prisma.session.findFirst({
-        where: { userId, sessionType, status: 'in_progress' },
+        where: { userId, status: 'in_progress' },
         orderBy: { startedAt: 'desc' },
       });
+
       if (existingSession) {
-        console.log(`[Session Start] Resuming existing in_progress session ${existingSession.id} for user ${userId}`);
-        return res.json({ ...existingSession, resumed: true });
+        if (forceNew) {
+          // Orphan cleanup: abandon the old session before creating a fresh one
+          await prisma.session.update({
+            where: { id: existingSession.id },
+            data: { status: 'abandoned' },
+          });
+          console.log(`[Session Start] Abandoned orphan session ${existingSession.id} for user ${userId} (forceNew=true)`);
+        } else if (existingSession.sessionType === sessionType) {
+          // Same type — resume seamlessly
+          console.log(`[Session Start] Resuming existing in_progress session ${existingSession.id} for user ${userId}`);
+          return res.json({ ...existingSession, resumed: true });
+        } else {
+          // Different type — abandon old, start fresh
+          await prisma.session.update({
+            where: { id: existingSession.id },
+            data: { status: 'abandoned' },
+          });
+          console.log(`[Session Start] Abandoned ${existingSession.sessionType} session ${existingSession.id} to start new ${sessionType} session`);
+        }
       }
 
       const session = await prisma.session.create({
@@ -489,6 +507,49 @@ export async function registerRoutes(
     } catch (error) {
       console.error("Failed to check active session:", error);
       res.status(500).json({ error: "Failed to check active session" });
+    }
+  });
+
+  /**
+   * POST /api/session/:sessionId/abandon
+   * Mark a session as abandoned (orphan cleanup). Used when the user explicitly
+   * chooses to leave or start fresh without completing the session.
+   */
+  app.post("/api/session/:sessionId/abandon", async (req, res) => {
+    try {
+      if (!req.userId) {
+        return res.status(401).json({ error: "Authentication required" });
+      }
+
+      const { sessionId } = req.params;
+
+      const session = await prisma.session.findUnique({
+        where: { id: sessionId },
+        select: { id: true, userId: true, status: true },
+      });
+
+      if (!session) {
+        return res.status(404).json({ error: "Session not found" });
+      }
+
+      if (session.userId !== req.userId) {
+        return res.status(403).json({ error: "Forbidden" });
+      }
+
+      if (session.status !== 'in_progress') {
+        return res.json({ ok: true, status: session.status });
+      }
+
+      await prisma.session.update({
+        where: { id: sessionId },
+        data: { status: 'abandoned' },
+      });
+
+      console.log(`[Session Abandon] Session ${sessionId} abandoned by user ${req.userId}`);
+      return res.json({ ok: true, status: 'abandoned' });
+    } catch (error) {
+      console.error("Failed to abandon session:", error);
+      res.status(500).json({ error: "Failed to abandon session" });
     }
   });
 

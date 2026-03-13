@@ -1,6 +1,7 @@
 import { Link, useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { getDashboardMetrics, getErrorPatterns, type DashboardMetrics, type DashboardReviewItem, type ErrorPattern, type TrapTag } from "@/lib/api";
+import { useActiveSession } from "@/hooks/useActiveSession";
 import { format } from "date-fns";
 
 function CircularMetric({ label, color, percentage }: { label: string; color: string; percentage: number }) {
@@ -36,6 +37,7 @@ export default function DashboardPage() {
   const [metrics, setMetrics] = useState<DashboardMetrics | null>(null);
   const [insights, setInsights] = useState<{ patterns: ErrorPattern[]; trapTags: TrapTag[] }>({ patterns: [], trapTags: [] });
   const [loading, setLoading] = useState(true);
+  const { activeSession } = useActiveSession();
 
   useEffect(() => {
     const fetchData = async () => {
@@ -56,12 +58,17 @@ export default function DashboardPage() {
     fetchData();
   }, []);
 
-  const handleProtectedAction = (path: string) => {
-    const isAuthenticated = localStorage.getItem("isAuthenticated") === "true";
-    if (isAuthenticated) {
-      navigate(path);
+  const handlePracticeClick = () => {
+    if (activeSession?.active && activeSession.sessionId) {
+      const isRC = activeSession.sessionType === 'RC';
+      const count = isRC ? activeSession.completedPassageCount : activeSession.completedQuestionCount;
+      const countParam = count ? `&completedCount=${count}` : '';
+      const route = isRC
+        ? `/practice/rc-session?sessionId=${activeSession.sessionId}${countParam}`
+        : `/practice/session?sessionId=${activeSession.sessionId}${countParam}`;
+      navigate(route);
     } else {
-      navigate("/auth/login");
+      navigate('/practice');
     }
   };
 
@@ -203,11 +210,21 @@ export default function DashboardPage() {
                 </div>
                 <div className="flex items-center">
                   <button
-                    onClick={() => handleProtectedAction("/practice")}
+                    onClick={handlePracticeClick}
+                    data-testid="button-start-practice"
                     className="w-full md:w-auto h-12 px-8 bg-surface-highlight text-text-main hover:bg-white hover:text-black border border-border-subtle hover:border-white transition-all duration-300 font-mono text-xs font-medium tracking-wide flex items-center justify-center gap-3 rounded-sm"
                   >
-                    Continue the Repair Cycle
-                    <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
+                    {activeSession?.active ? (
+                      <>
+                        Resume Practice
+                        <span className="material-symbols-outlined text-[16px]">play_arrow</span>
+                      </>
+                    ) : (
+                      <>
+                        Continue the Repair Cycle
+                        <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
+                      </>
+                    )}
                   </button>
                 </div>
               </div>

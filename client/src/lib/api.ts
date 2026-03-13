@@ -106,19 +106,24 @@ export interface Session {
   id: string;
   userId: string;
   sessionType: 'LR' | 'RC';
-  status: 'in_progress' | 'completed';
+  status: 'in_progress' | 'completed' | 'abandoned';
   totalQuestions: number;
   correctAnswers: number;
   timeSpent: number;
   startedAt: string;
   createdAt?: string;
   completedAt?: string;
+  resumed?: boolean;
 }
 
-export const startSession = async (sessionType: 'LR' | 'RC'): Promise<Session> => {
+export const startSession = async (sessionType: 'LR' | 'RC', forceNew = false): Promise<Session> => {
   const userId = getCurrentUserId();
-  const response = await api.post('/session/start', { userId, sessionType });
+  const response = await api.post('/session/start', { userId, sessionType, forceNew });
   return response.data;
+};
+
+export const abandonSession = async (sessionId: string): Promise<void> => {
+  await api.post(`/session/${sessionId}/abandon`);
 };
 
 export interface LRQuestion {

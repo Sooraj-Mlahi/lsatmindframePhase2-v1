@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import api from "@/lib/api";
+import api, { abandonSession } from "@/lib/api";
 
 const SESSION_ROUTES = ["/practice/session", "/practice/rc-session"];
 const EXEMPT_ROUTES = ["/auth/login", "/auth/signup", "/auth/reset-password", "/"];
@@ -112,7 +112,7 @@ export function ActiveSessionGuard({ children }: { children: React.ReactNode }) 
     if (!sessionInfo?.sessionId) return;
     setEnding(true);
     try {
-      await api.post(`/session/${sessionInfo.sessionId}/complete`);
+      await abandonSession(sessionInfo.sessionId);
     } catch {}
     setShowModal(false);
     setSessionInfo(null);
