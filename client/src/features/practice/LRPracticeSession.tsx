@@ -9,9 +9,11 @@ import {
   submitAnswer, 
   submitReflection,
   completeSession,
+  abandonSession,
   type LRQuestion,
   type Session
 } from "@/lib/api";
+import { storeActiveSession, clearStoredSession } from "@/components/auth/ActiveSessionGuard";
 
 type AnswerChoice = { id: string; text: string };
 
@@ -153,6 +155,7 @@ export default function LRPracticeSession() {
         }
         
         setSession(currentSession);
+        storeActiveSession(currentSession.id, "LR");
         await loadNextQuestion(currentSession.id);
       } catch (err) {
         console.error("Failed to start session:", err);
@@ -317,6 +320,7 @@ export default function LRPracticeSession() {
   const handleEndSession = async () => {
     setIsFinishing(true);
     sessionStorage.setItem('is_submitting', 'true');
+    clearStoredSession();
     if (session) {
       try {
         await completeSession(session.id);
@@ -717,9 +721,13 @@ export default function LRPracticeSession() {
             </p>
             <div className="flex gap-3">
               <button
-                onClick={() => {
+                onClick={async () => {
                   setIsFinishing(true);
                   setShowEndPopup(false);
+                  clearStoredSession();
+                  if (session) {
+                    try { await abandonSession(session.id); } catch {}
+                  }
                   navigate('/dashboard');
                 }}
                 className="flex-1 py-2.5 border border-accent-red text-accent-red text-sm font-medium rounded hover:bg-accent-red/10 transition-colors"

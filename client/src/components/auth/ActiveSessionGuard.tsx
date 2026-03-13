@@ -33,50 +33,101 @@ function needsCheck(pathname: string) {
   return !isSessionPath(pathname) && !isPostSessionPath(pathname) && !isExemptPath(pathname);
 }
 
+function getStoredSession(): { sessionId: string; sessionType: string } | null {
+  try {
+    const id = sessionStorage.getItem("active_session_id");
+    const type = sessionStorage.getItem("active_session_type");
+    if (id) return { sessionId: id, sessionType: type || "LR" };
+  } catch {}
+  return null;
+}
+
+export function clearStoredSession() {
+  try {
+    sessionStorage.removeItem("active_session_id");
+    sessionStorage.removeItem("active_session_type");
+  } catch {}
+}
+
+export function storeActiveSession(sessionId: string, sessionType: string) {
+  try {
+    sessionStorage.setItem("active_session_id", sessionId);
+    sessionStorage.setItem("active_session_type", sessionType);
+  } catch {}
+}
+
 export function ActiveSessionGuard({ children }: { children: React.ReactNode }) {
   const location = useLocation();
   const navigate = useNavigate();
-  const [showModal, setShowModal] = useState(false);
-  const [checking, setChecking] = useState(() => needsCheck(location.pathname));
-  const [sessionInfo, setSessionInfo] = useState<ActiveSessionInfo | null>(null);
-  const [ending, setEnding] = useState(false);
   const prevPathnameRef = useRef(location.pathname);
+
+  const initPathname = location.pathname;
+  const initShouldCheck = needsCheck(initPathname);
+  const initIsSubmitting =
+    initShouldCheck && sessionStorage.getItem("is_submitting") === "true";
+  const initStored = initShouldCheck && !initIsSubmitting ? getStoredSession() : null;
+
+  const [showModal, setShowModal] = useState<boolean>(() => !!initStored);
+  const [checking, setChecking] = useState<boolean>(
+    () => initShouldCheck && !initIsSubmitting && !initStored
+  );
+  const [sessionInfo, setSessionInfo] = useState<ActiveSessionInfo | null>(() =>
+    initStored
+      ? { active: true, sessionId: initStored.sessionId, sessionType: initStored.sessionType }
+      : null
+  );
+  const [ending, setEnding] = useState(false);
 
   useEffect(() => {
     const pathname = location.pathname;
+    const prevPathname = prevPathnameRef.current;
+    prevPathnameRef.current = pathname;
 
     if (!needsCheck(pathname)) {
       setShowModal(false);
       setChecking(false);
-      prevPathnameRef.current = pathname;
       return;
     }
 
     const isSubmitting = sessionStorage.getItem("is_submitting") === "true";
     if (isSubmitting) {
       sessionStorage.removeItem("is_submitting");
+      clearStoredSession();
       setShowModal(false);
       setChecking(false);
-      prevPathnameRef.current = pathname;
       return;
     }
 
-    setChecking(true);
+    const stored = getStoredSession();
+
+    if (stored) {
+      setSessionInfo({ active: true, sessionId: stored.sessionId, sessionType: stored.sessionType });
+      setShowModal(true);
+      setChecking(false);
+    } else if (isSessionPath(prevPathname)) {
+      setChecking(true);
+    } else {
+      setChecking(false);
+    }
+
     let cancelled = false;
 
     const checkActiveSession = async () => {
       try {
         const res = await api.get<ActiveSessionInfo>("/session/active");
         if (cancelled) return;
+
         if (res.data.active) {
           setSessionInfo(res.data);
+          storeActiveSession(res.data.sessionId!, res.data.sessionType || "LR");
           setShowModal(true);
         } else {
+          clearStoredSession();
           setShowModal(false);
           setSessionInfo(null);
         }
       } catch {
-        if (!cancelled) {
+        if (!cancelled && !stored) {
           setShowModal(false);
         }
       } finally {
@@ -86,12 +137,9 @@ export function ActiveSessionGuard({ children }: { children: React.ReactNode }) 
       }
     };
 
-    checkActiveSession();
-    prevPathnameRef.current = pathname;
-
-    return () => {
-      cancelled = true;
-    };
+    if (stored || isSessionPath(prevPathname)) {
+      checkActiveSession();
+    }
   }, [location.pathname]);
 
   const handleResume = () => {
@@ -114,6 +162,7 @@ export function ActiveSessionGuard({ children }: { children: React.ReactNode }) 
     try {
       await abandonSession(sessionInfo.sessionId);
     } catch {}
+    clearStoredSession();
     setShowModal(false);
     setSessionInfo(null);
     setEnding(false);
@@ -124,7 +173,10 @@ export function ActiveSessionGuard({ children }: { children: React.ReactNode }) 
       {children}
 
       {checking && !showModal && (
-        <div className="fixed inset-0 bg-background/80 backdrop-blur-sm flex items-center justify-center z-[90]" aria-hidden="true">
+        <div
+          className="fixed inset-0 bg-background/80 backdrop-blur-sm flex items-center justify-center z-[90]"
+          aria-hidden="true"
+        >
           <div className="w-6 h-6 border-2 border-accent-blue border-t-transparent rounded-full animate-spin" />
         </div>
       )}
@@ -137,9 +189,17 @@ export function ActiveSessionGuard({ children }: { children: React.ReactNode }) 
               <h3 className="text-lg font-medium text-text-main">Active Session Detected</h3>
             </div>
             <p className="text-sm text-text-secondary mb-6 leading-relaxed">
-              You have an active {sessionInfo?.sessionType || "practice"} session in progress
+              You have an active{" "}
+              {sessionInfo?.sessionType === "RC" ? "Reading Comprehension" : "Logical Reasoning"}{" "}
+              session in progress
               {sessionInfo?.completedQuestionCount
-                ? ` (${sessionInfo.completedQuestionCount} question${sessionInfo.completedQuestionCount !== 1 ? "s" : ""} completed)`
+                ? ` (${sessionInfo.completedQuestionCount} question${
+                    sessionInfo.completedQuestionCount !== 1 ? "s" : ""
+                  } completed)`
+                : sessionInfo?.completedPassageCount
+                ? ` (${sessionInfo.completedPassageCount} passage${
+                    sessionInfo.completedPassageCount !== 1 ? "s" : ""
+                  } completed)`
                 : ""}
               . Would you like to resume where you left off, or end the session?
             </p>
