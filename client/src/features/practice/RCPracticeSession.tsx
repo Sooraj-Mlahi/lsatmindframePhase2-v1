@@ -321,6 +321,9 @@ export default function RCPracticeSession() {
       setQuestionStartTime(Date.now());
       resetQuestionState();
     } else {
+      // Sync count to sessionStorage BEFORE the async load so a refresh mid-transition
+      // preserves the incremented passage count and resume returns correctly.
+      updateStoredSessionCount(completedPassageCount + 1);
       setCompletedPassageCount(prev => prev + 1);
       await loadNextPassage(session.id);
     }

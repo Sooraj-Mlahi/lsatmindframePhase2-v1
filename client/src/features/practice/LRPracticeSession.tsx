@@ -300,6 +300,10 @@ export default function LRPracticeSession() {
     setSubmitting(true);
     setError(null);
     try {
+      // Sync count to sessionStorage BEFORE the async call so a refresh mid-submit
+      // preserves the incremented value and resume returns to the correct question.
+      updateStoredSessionCount(answeredCount + 1);
+
       // Submit reflection - AI analysis will happen at session end
       await submitReflection({
         sessionQuestionId: answerResult.sessionQuestionId,

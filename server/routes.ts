@@ -1684,7 +1684,9 @@ export async function registerRoutes(
 
   /**
    * POST /api/pattern-mine
-   * Trigger pattern mining and insight generation for a batch (requires auth)
+   * Trigger pattern mining and insight generation for a batch (requires auth).
+   * Uses an atomic DB lock (updateMany WHERE isMining=false AND insightsGenerated=false)
+   * to ensure only one AI request fires per batch even under concurrent calls.
    */
   app.post("/api/pattern-mine", async (req, res) => {
     try {
@@ -1697,7 +1699,7 @@ export async function registerRoutes(
       // Verify batch ownership
       const batch = await prisma.batch.findUnique({
         where: { id: batchId },
-        select: { userId: true, status: true }
+        select: { userId: true, status: true, isMining: true, insightsGenerated: true }
       });
 
       if (!batch) {
@@ -1708,7 +1710,31 @@ export async function registerRoutes(
         return res.status(403).json({ error: "Not authorized" });
       }
 
-      const report = await generatePatternReport(batchId);
+      // Atomic lock: only one caller ever proceeds; all others get count=0 and return early.
+      // WHERE isMining=false AND insightsGenerated=false ensures we never double-fire the AI.
+      const claimed = await prisma.batch.updateMany({
+        where: { id: batchId, isMining: false, insightsGenerated: false },
+        data:  { isMining: true },
+      });
+
+      if (claimed.count === 0) {
+        console.warn(`[Pattern-Mine HTTP] Batch ${batchId} already claimed (isMining or insightsGenerated) — returning early`);
+        return res.status(409).json({ error: "Mining already in progress or already completed for this batch" });
+      }
+
+      let report: any;
+      try {
+        report = await generatePatternReport(batchId);
+      } finally {
+        // Always release the lock so the batch is not permanently stuck
+        await prisma.batch.update({
+          where: { id: batchId },
+          data: { isMining: false },
+        }).catch((releaseErr: any) => {
+          console.error(`[Pattern-Mine HTTP] CRITICAL: failed to release isMining for batch ${batchId}:`, releaseErr);
+        });
+      }
+
       res.json(report);
     } catch (error) {
       console.error("Error generating pattern report:", error);

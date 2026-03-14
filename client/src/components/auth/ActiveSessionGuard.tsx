@@ -75,27 +75,53 @@ export function ActiveSessionGuard({ children }: { children: React.ReactNode }) 
   const navigate = useNavigate();
   const prevPathnameRef = useRef(location.pathname);
 
-  const initPathname = location.pathname;
-  const initShouldCheck = needsCheck(initPathname);
-  const initIsSubmitting =
-    initShouldCheck && sessionStorage.getItem("is_submitting") === "true";
-  const initStored = initShouldCheck && !initIsSubmitting ? getStoredSession() : null;
+  // Each lazy initializer is fully self-contained: reads sessionStorage synchronously
+  // at the very first render, before any paint. No variables captured from the outer
+  // scope so there is no risk of stale closure or Strict Mode double-evaluation issues.
 
-  const [showModal, setShowModal] = useState<boolean>(() => !!initStored);
-  const [checking, setChecking] = useState<boolean>(
-    () => initShouldCheck && !initIsSubmitting && !initStored
-  );
-  const [sessionInfo, setSessionInfo] = useState<ActiveSessionInfo | null>(() => {
-    if (!initStored) return null;
-    const isRC = initStored.sessionType === "RC";
-    return {
-      active: true,
-      sessionId: initStored.sessionId,
-      sessionType: initStored.sessionType,
-      completedQuestionCount: isRC ? undefined : initStored.count || undefined,
-      completedPassageCount: isRC ? initStored.count || undefined : undefined,
-    };
+  const [showModal, setShowModal] = useState<boolean>(() => {
+    try {
+      if (!needsCheck(window.location.pathname)) return false;
+      if (sessionStorage.getItem("is_submitting") === "true") return false;
+      return !!sessionStorage.getItem("active_session_id");
+    } catch {
+      return false;
+    }
   });
+
+  const [checking, setChecking] = useState<boolean>(() => {
+    try {
+      if (!needsCheck(window.location.pathname)) return false;
+      if (sessionStorage.getItem("is_submitting") === "true") return false;
+      // Need API check only when there is no instant sessionStorage signal
+      return !sessionStorage.getItem("active_session_id");
+    } catch {
+      return false;
+    }
+  });
+
+  const [sessionInfo, setSessionInfo] = useState<ActiveSessionInfo | null>(() => {
+    try {
+      if (!needsCheck(window.location.pathname)) return null;
+      if (sessionStorage.getItem("is_submitting") === "true") return null;
+      const id = sessionStorage.getItem("active_session_id");
+      if (!id) return null;
+      const type = sessionStorage.getItem("active_session_type") || "LR";
+      const rawCount = parseInt(sessionStorage.getItem("active_session_count") || "0", 10);
+      const count = isNaN(rawCount) ? 0 : rawCount;
+      const isRC = type === "RC";
+      return {
+        active: true,
+        sessionId: id,
+        sessionType: type,
+        completedQuestionCount: isRC ? undefined : count || undefined,
+        completedPassageCount: isRC ? count || undefined : undefined,
+      };
+    } catch {
+      return null;
+    }
+  });
+
   const [ending, setEnding] = useState(false);
 
   useEffect(() => {
@@ -172,10 +198,17 @@ export function ActiveSessionGuard({ children }: { children: React.ReactNode }) 
   const handleResume = () => {
     if (!sessionInfo) return;
     const isRC = sessionInfo.sessionType === "RC";
-    const count = isRC
-      ? sessionInfo.completedPassageCount
-      : sessionInfo.completedQuestionCount;
-    const countParam = count ? `&completedCount=${count}` : "";
+
+    // Read sessionStorage directly at click time — it is updated synchronously on every
+    // answered question (before any async DB call), so it is always the most current value.
+    // Fall back to the API-provided sessionInfo count if sessionStorage is unavailable.
+    const stored = getStoredSession();
+    const count =
+      stored?.count ||
+      (isRC ? sessionInfo.completedPassageCount : sessionInfo.completedQuestionCount) ||
+      0;
+
+    const countParam = count > 0 ? `&completedCount=${count}` : "";
     const route = isRC
       ? `/practice/rc-session?sessionId=${sessionInfo.sessionId}${countParam}`
       : `/practice/session?sessionId=${sessionInfo.sessionId}${countParam}`;
