@@ -1,0 +1,17 @@
+I need a complete structural audit of our data pipeline to resolve the 11 issues in Review 12. Please analyze the code and explain the exact current logic for the following:
+
+Reflection 2 Target Logic (Issue 1): In server/routes.ts (specifically the /answer or /submit endpoint), show the code that sets reflection2Target. Is it explicitly checking isCorrect? Does it use snapshotBestTrapAnswers for correct attempts in RC?
+
+Mining Lock Implementation (Issue 2): Show the specific block in server/routes.ts that triggers mining. Does it use a prisma.batch.updateMany with a where clause on isMining to prevent concurrent executions?
+
+Insight Schema Mapping (Issue 3): In server/services/pattern-mine.ts, find the function that formats the final JSON for insightCardsOutput. Show the mapping code. Is coreTagId being assigned, or is it still using tagId? Why are errorTag and severity (legacy) still being included in the object?
+
+WrongChoiceTags Persistence (Issue 4): Find the service that generates wrongChoiceTags (e.g., trap-tag-service.ts). Does the TypeScript interface for these tags include coreTagId and subTagId? Show the code that saves this array to the SessionQuestion table.
+
+Batch Status & Eligibility (Issue 5 & 6): Show the closeBatch transaction logic. Why is eligibleToSubmit not being toggled to false (or handled) after a batch is CLOSED? Also, show the Dashboard SQL query—does it explicitly filter for status: 'completed' and exclude abandoned sessions?
+
+Analytics Hydration (Issue 7 & 8): In server/services/analytics.ts (or wherever PostHog is called), show the payload for insights_viewed and AI events. Are batch_number and taxonomyVersion being passed? Also, locate the first_batch_insights_viewed trigger so we can delete it.
+
+Dashboard Rendering Logic (Issue 9, 10, 11): * Show the React component that displays 'PATTERNS FROM X ERRORS'. Is 'X' a hard-coded length of an array?
+
+Compare the Dashboard 'Deep Insights' component with the Insights page 'Active Pattern' card. Do they share a single PatternCard component, or are they re-implementing the UI differently?
