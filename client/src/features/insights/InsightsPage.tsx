@@ -63,7 +63,17 @@ export default function InsightsPage() {
     return Array.from(map.values()).sort((a, b) => b.occurrences - a.occurrences);
   };
 
-  const groupedPatterns = groupPatterns(patterns);
+  const rawGrouped = groupPatterns(patterns);
+
+  // Deduplicate by coreTagId after grouping so that patterns with the same Core-24 ID
+  // (e.g. stored once via errorTag and once via wrongChoiceTags) never appear twice.
+  const seenCoreIds = new Set<string>();
+  const groupedPatterns = rawGrouped.filter(p => {
+    const key = (p as any).coreTagId || p.errorTag;
+    if (seenCoreIds.has(key)) return false;
+    seenCoreIds.add(key);
+    return p.occurrences > 0;
+  });
 
   // Prefer server-provided severity (backend is source-of-truth). Fallback to count-based mapping.
   const resolveSeverity = (serverSeverity: string | undefined | null, occurrences?: number) => {
@@ -141,8 +151,8 @@ export default function InsightsPage() {
       ) : (
         <div className="space-y-8">
           <h2 className="font-mono text-[11px] text-text-faint uppercase tracking-widest mb-6 border-b border-border-subtle pb-2">
-            {batchContext?.stats?.error_count !== undefined && batchContext?.stats?.total_batch_questions !== undefined
-              ? `Patterns from ${batchContext.stats.error_count} errors in ${batchContext.stats.total_batch_questions} questions`
+            {batchContext?.stats?.error_count !== undefined
+              ? `Analyzing Patterns from ${batchContext.stats.error_count} Errors in this Batch`
               : 'Active Patterns (Ranked by Frequency)'}
           </h2>
 

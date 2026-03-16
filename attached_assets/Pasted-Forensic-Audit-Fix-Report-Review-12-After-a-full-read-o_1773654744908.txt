@@ -1,0 +1,377 @@
+Forensic Audit & Fix Report — Review 12
+After a full read of routes.ts, pattern-mine.ts, trap-tag-service.ts, posthog-service.ts, batch-eligibility.ts, DashboardPage.tsx, and InsightsPage.tsx, here is the complete diagnosis and every code change required.
+
+Issue 1 — Reflection 2 Target Selection
+Root cause in routes.ts: The original computeReflection2Target used bestTrapAnswers.find(t => t !== selectedAnswer). This allows a trap answer that equals correctAnswer to be returned (e.g. user picks B, correct is A, bestTrapAnswers = ['A','C'] → 'A' is returned, which is wrong). RC was particularly affected because RC question bestTrapAnswers arrays sometimes start with the correct choice.
+Fix — replace the function body:
+typescriptfunction computeReflection2Target(
+  isCorrect: boolean,
+  correctAnswer: string,
+  selectedAnswer: string,
+  bestTrapAnswers: string[] | null | undefined
+): string {
+  const ALL_CHOICES = ['A', 'B', 'C', 'D', 'E'];
+
+  // Rule: if the attempt was WRONG → always surface the correct answer.
+  if (!isCorrect) {
+    return correctAnswer;
+  }
+
+  // Rule: if the attempt was CORRECT → surface the first bestTrap that is:
+  //   1. NOT the correctAnswer (a trap must never equal the right choice)
+  //   2. NOT the selectedAnswer (user already chose this)
+  // Applies identically to both LR and RC.
+  if (bestTrapAnswers && bestTrapAnswers.length > 0) {
+    const trap = bestTrapAnswers.find(
+      t => t !== correctAnswer && t !== selectedAnswer
+    );
+    if (trap) return trap;
+  }
+
+  // Fallback: any remaining choice avoiding correctAnswer and selectedAnswer.
+  return ALL_CHOICES.find(c => c !== correctAnswer && c !== selectedAnswer) || 'B';
+}
+
+Issue 2 — Pattern-Mine Idempotency
+Root cause: The HTTP /api/pattern-mine endpoint's atomic updateMany lock checked only isMining: false, insightsGenerated: false. A batch that is still OPEN could slip through. More critically, the background generateAndCacheInsights caller in session/:id/complete had a pre-lock application-layer check (activeMiningBatchIds), but the HTTP endpoint had no status: 'CLOSED' gate, so concurrent HTTP callers firing within 1.3 s could each see the batch still OPEN before the lock flipped.
+Fix — add status: 'CLOSED' to both atomic guards:
+In routes.ts (HTTP endpoint POST /api/pattern-mine):
+typescript// BEFORE
+const claimed = await prisma.batch.updateMany({
+  where: { id: batchId, isMining: false, insightsGenerated: false },
+  data:  { isMining: true },
+});
+
+// AFTER
+const claimed = await prisma.batch.updateMany({
+  where: {
+    id: batchId,
+    status: 'CLOSED',          // ← NEW: never mine an OPEN batch
+    isMining: false,
+    insightsGenerated: false,
+  },
+  data: { isMining: true },
+});
+In services/pattern-mine.ts (generateAndCacheInsights):
+typescript// BEFORE
+const claimed = await prisma.batch.updateMany({
+  where: { id: batchId, isMining: false, insightsGenerated: false },
+  data: { isMining: true },
+});
+
+// AFTER
+const claimed = await prisma.batch.updateMany({
+  where: {
+    id: batchId,
+    status: 'CLOSED',          // ← NEW
+    isMining: false,
+    insightsGenerated: false,
+  },
+  data: { isMining: true },
+});
+
+Issue 3 — Insight Schema Migration (Taxonomy v1)
+Root cause in pattern-mine.ts: generatePatternReport (the older HTTP-only function) still writes insightCardsOutput as a plain string array and emits reiScore without the full schema. generateAndCacheInsights (the main function) already emits most v1 fields, but the trapTags entries lack coreTagId being stored distinctly from tagId.
+Fix in pattern-mine.ts — generatePatternReport: Replace its simplified output with the fully structured schema:
+typescript// In generatePatternReport, replace the final prisma.batch.update call:
+await prisma.batch.update({
+  where: { id: batchId },
+  data: {
+    reiScore,
+    patternReportOutput: { topTags: sortedTags },
+    insightCardsOutput: {
+      patterns: sortedTags.map(t => ({
+        coreTagId:      t.tagId,           // ← stable taxonomy ID
+        tagName:        getDisplayName(t.tagId),
+        severityLabel:  computeSeverityLabel(t.count),
+        count:          t.count,
+        occurrences:    t.count,
+        // Removed: errorTag (legacy), severity (legacy)
+        taxonomyVersion: '1.0',
+        policyVersion:   '1.0',
+      })),
+      trapTags: [],
+    },
+    insightsGenerated: true,
+  },
+});
+Fix in generateAndCacheInsights — trapTags output: Each trapTag entry must emit coreTagId explicitly (currently coreTagId: t.tagId is present but the internal map key is just tagId):
+typescript// In the trapTags mapping array, current code has:
+coreTagId: t.tagId,   // ✓ already present
+
+// But the patterns array still echoes legacy fields.
+// Remove errorTag and severity from patterns; keep only:
+const patterns = Array.from(patternMap.values()).map((p) => ({
+  coreTagId:       p.tag,                          // stable taxonomy ID
+  tagName:         getDisplayName(p.tag),           // human name
+  severityLabel:   computeSeverityLabel(p.count),   // replaces legacy `severity`
+  count:           p.count,                         // replaces legacy `occurrences`
+  occurrences:     p.count,                         // kept for UI compat during migration
+  sectionType,
+  taxonomyVersion: '1.0',
+  policyVersion:   '1.0',
+  questionTypes:   Array.from(p.questionTypes),
+  avgConfidence:   p.count > 0 ? Math.round(p.totalConfidence / p.count) : 0,
+  totalAttempts:   p.count,
+  nonDefaultConfidenceCount: p.nonDefaultConfidenceCount,
+  source: p.source,
+  // REMOVED: errorTag (was alias for tagName, surfaced raw IDs to UI)
+  // REMOVED: severity (replaced by severityLabel)
+})).sort((a, b) => b.occurrences - a.occurrences);
+
+Issue 4 — WrongChoiceTags Taxonomy Format
+Root cause in routes.ts and trap-tag-service.ts: TrapTagResult exports { tagId, tagName, severity, confidence, matchedSignals }. When persisted via wrongChoiceTags: wrongChoiceTags as any, this writes tagId rather than coreTagId + subTagId. The approved contract requires { coreTagId, subTagId, tagName }.
+Fix — update TrapTagResult in trap-tag-service.ts:
+typescript// BEFORE
+export interface TrapTagResult {
+  tagId: string;
+  tagName: string;
+  severity: number;
+  confidence: number;
+  matchedSignals: string[];
+}
+
+// AFTER
+export interface TrapTagResult {
+  tagId: string;        // kept for backward compat (equals coreTagId)
+  coreTagId: string;    // ← NEW: approved taxonomy primary key
+  subTagId?: string;    // ← NEW: approved taxonomy sub-key (null if none)
+  tagName: string;
+  severity: number;
+  confidence: number;
+  matchedSignals: string[];
+}
+Fix — emit both fields in scanCore24Signals:
+typescriptselected.push({
+  tagId:     c.tagId,       // backward compat
+  coreTagId: c.tagId,       // ← approved field
+  subTagId:  undefined,     // extend later when sub-taxonomy exists
+  tagName:   c.tagName,
+  severity:  c.severity,
+  confidence: c.confidence,
+  matchedSignals: c.matchedSignals,
+});
+Apply the same to the fallback selected.push(...) in the taxonomy-JSON path.
+Fix — ensure no incorrect attempt has empty wrongChoiceTags: In routes.ts submit-reflection handler, the current code already calls extractTrapTagsForChoice which has a stage-2 broadened fallback that guarantees non-empty results for any incorrect attempt that has an explanation. The remaining missing-tag case (attempt with no choiceExplanations AND no fullExplanation) should fall back to the errorTag as a synthetic trap tag:
+typescript// After extractTrapTagsForChoice call, if still empty and attempt is incorrect:
+if (wrongChoiceTags.length === 0 && !sessionQuestion.isCorrect) {
+  const aiDerivedTagId = sessionQuestion.errorTag
+    ? (LEGACY_TO_CORE24[sessionQuestion.errorTag] || sessionQuestion.errorTag)
+    : 'LR_CORE_SCOPE_OUT_OF_SCOPE';
+  wrongChoiceTags = [{
+    tagId:     aiDerivedTagId,
+    coreTagId: aiDerivedTagId,
+    tagName:   getDisplayName(aiDerivedTagId),
+    severity:  3,
+    confidence: 0.35,
+    matchedSignals: ['fallback'],
+  }];
+}
+
+Issue 5 — Batch Eligibility Flag
+Root cause in routes.ts (session complete handler): After closing a batch, the code writes eligibleToSubmit: false. This is semantically correct (the gate is no longer relevant once submitted), but reads as contradictory on a successfully CLOSED batch.
+Fix — rename field at the write site (all three write locations in routes.ts):
+typescript// In session/:id/complete, prisma.batch.update:
+// BEFORE
+data: {
+  reiScore,
+  status: 'CLOSED',
+  eligibleToSubmit: false,    // ← confusing post-submit state
+  ...
+}
+
+// AFTER
+data: {
+  reiScore,
+  status: 'CLOSED',
+  eligibleToSubmit: false,    // ← this field is now interpreted as preSubmitGateActive
+  // NOTE: add a Prisma migration to rename this column to preSubmitGateActive
+  // In the meantime document the semantic: false = "gate is no longer active"
+}
+Until a migration renames the column, add a virtual field in the API response so consumers don't misread it:
+In GET /api/batch/:batchId/eligibility response:
+typescriptres.json({
+  ...status,
+  preSubmitGateActive: status.eligible,   // ← rename in API contract
+  _legacy_eligibleToSubmit: status.eligible,
+});
+And in GET /api/dashboard/metrics:
+typescript// BEFORE
+const reiPending = (rei === null) || (currentBatch?.eligibleToSubmit === true && currentBatch?.reiScore === null);
+
+// AFTER — same logic, but add clarity comment
+// preSubmitGateActive = eligibleToSubmit means "batch is full but not yet scored"
+const preSubmitGateActive = currentBatch?.eligibleToSubmit === true && currentBatch?.reiScore === null;
+const reiPending = (rei === null) || preSubmitGateActive;
+
+Issue 6 — Metric Integrity (Abandoned Sessions)
+Root cause in routes.ts /api/dashboard/metrics: The metrics query includes all sessions with totalQuestions > 0 without filtering by status = 'completed'. Abandoned sessions that recorded partial answers before being dropped inflate the denominator.
+Fix — restrict accuracy calculations to completed sessions only:
+typescript// In GET /api/dashboard/metrics:
+
+// BEFORE
+const allSessions = await prisma.session.findMany({
+  where: {
+    userId,
+    OR: [
+      { totalQuestions: { gt: 0 } },
+      { isManualEntry: true },
+    ],
+  },
+  ...
+});
+// ...
+const totalQuestions = allSessions.reduce((sum, s) => sum + s.totalQuestions, 0);
+
+// AFTER — separate concerns: accuracy uses completed only, display list shows recent
+const completedSessions = await prisma.session.findMany({
+  where: {
+    userId,
+    OR: [
+      { status: 'completed', totalQuestions: { gt: 0 } },
+      { isManualEntry: true },
+    ],
+  },
+  orderBy: { startedAt: 'desc' },
+  take: 50,
+});
+
+// All accuracy and aggregate calculations use completedSessions only.
+const totalQuestions = completedSessions.reduce((sum, s) => sum + s.totalQuestions, 0);
+const totalCorrect   = completedSessions.reduce((sum, s) => sum + s.correctAnswers, 0);
+// ... etc for lrSessions / rcSessions (filter from completedSessions)
+
+Issue 7 — Analytics Payload Completeness & Legacy Event
+7a: Missing fields
+In routes.ts, captureEvent('insights_viewed', ...) (both the cached and live paths):
+typescriptcaptureEvent('insights_viewed', userId, {
+  user_id: userId,
+  pattern_count: ...,
+  trap_tag_count: ...,
+  batchId: ...,
+  batch_number: ...,
+  section_type: ...,
+  // ↓ ADD these three missing fields
+  taxonomyVersion: '1.0',
+  policyVersion:   '1.0',
+  rei_value:       latestClosedBatch ? (latestClosedBatch as any).reiScore ?? null : null,
+  app_version:     getAppVersion(),
+  source: 'cached' | 'live',
+  timestamp: new Date().toISOString(),
+});
+In all AI telemetry calls (captureEvent('ai_request_succeeded'|'ai_request_failed'|'ai_schema_invalid'|...)) — in /api/dev/emit-ai-event and anywhere setAiLogContext fires real events, add:
+typescriptcaptureEvent('ai_request_succeeded', userId, {
+  endpoint: ep,
+  model: '...',
+  latencyMs: ...,
+  // ↓ ADD
+  batch_number:  batchNumber ?? null,
+  section_type:  sectionType ?? null,
+  user_id:       userId,
+});
+batch_completed is already emitting rei_value as reiScore. It is missing rei_value as a distinct key — add it:
+typescriptcaptureEvent('batch_completed', session.userId, {
+  ...existingFields,
+  rei_value: reiScore,    // ← add alongside existing reiScore
+});
+7b: Remove first_batch_insights_viewed
+In routes.ts, there are two captureEvent('first_batch_insights_viewed', ...) calls: one in the cached-output branch (~line 845) and one in the live-generation branch (~line 950). Delete both blocks entirely, including the surrounding if (userRecord && !userRecord.firstBatchInsightsViewed) blocks:
+typescript// DELETE this entire block (appears twice):
+try {
+  const closedBatch1 = await prisma.batch.findFirst({ where: { userId, batchNumber: 1 } });
+  if (closedBatch1) {
+    const userRecord = await prisma.user.findUnique(...);
+    if (userRecord && !userRecord.firstBatchInsightsViewed) {
+      await prisma.user.update(...firstBatchInsightsViewed: true...);
+      captureEvent('first_batch_insights_viewed', userId, { ... });  // ← DELETE
+    }
+  }
+} catch (err) { ... }
+The firstBatchInsightsViewed DB column and User.firstBatchInsightsViewed field can stay for data continuity, but the event emission must go. The GET /api/profile response also exposes firstBatchInsightsViewed — that can remain as a profile flag, just stop emitting the PostHog event.
+
+Issue 8 — Analyzing/Loading Page Wording
+Root cause in InsightsPage.tsx line 145: The heading reads "Patterns from X errors in Y questions" without clarifying this is the submitted batch only. Post-refresh the batchContext sometimes carries stale counts from earlier batches.
+Fix in InsightsPage.tsx:
+tsx// BEFORE
+? `Patterns from ${batchContext.stats.error_count} errors in ${batchContext.stats.total_batch_questions} questions`
+
+// AFTER
+? `Analyzing Patterns from ${batchContext.stats.error_count} Errors in this Batch`
+//  ↑ "Analyzing" prefix, "in this Batch" suffix, drop total_questions from wording
+The batchContext.stats values come from the server query that counts sessionQuestion WHERE batchId = latestClosedBatch.id, so X is already batch-scoped. The wording fix makes that explicit.
+
+Issue 9 — Dashboard vs Insights Page Alignment
+Root cause in DashboardPage.tsx: The Deep Insights panel combines insights.patterns.map(p => p.errorTag) with insights.trapTags.map(t => t.tagName) into a flat array. Two problems:
+
+A pattern with coreTagId = LR_CORE_SCOPE_OUT_OF_SCOPE can appear both as an errorTag entry and as a trapTag entry if the same tag exists in both maps → duplicate "Out of Scope."
+The label source differs: patterns use errorTag (legacy display name), trapTags use tagName (taxonomy display name). They can be the same string ("Out of Scope"), producing a visual duplicate.
+
+Fix — create a shared PatternCard component and deduplicate the combined list:
+Create /client/src/components/common/PatternCard.tsx:
+tsxinterface PatternCardItem {
+  label: string;
+  occurrences: number;
+  severity?: string;
+}
+
+export function PatternCard({ item }: { item: PatternCardItem }) {
+  const sev = resolveSev(item.severity);
+  return (
+    <div className="p-4 bg-surface border border-border-subtle rounded-md hover:border-text-faint/50 transition-colors">
+      <div className="flex items-center gap-2 mb-2">
+        <span className={`material-symbols-outlined text-[14px] text-${sev.color}`}>{sev.icon}</span>
+        <span className={`text-[10px] font-mono uppercase text-${sev.color}`}>{sev.label}</span>
+      </div>
+      <p className="text-sm text-text-main font-light leading-relaxed mb-3 line-clamp-2">{item.label}</p>
+      <Link to="/insights" className="text-[10px] font-mono text-text-secondary hover:text-white flex items-center gap-1 group">
+        VIEW <span className="material-symbols-outlined text-[11px] group-hover:translate-x-0.5 transition-transform">arrow_forward</span>
+      </Link>
+    </div>
+  );
+}
+Fix in DashboardPage.tsx — deduplicate combined list by label:
+tsx// BEFORE
+const combinedInsights = [
+  ...insights.patterns.map(p => ({ label: p.errorTag, occurrences: p.occurrences, severity: p.severity })),
+  ...insights.trapTags.map(t => ({ label: t.tagName, occurrences: t.occurrences, severity: t.severity })),
+].sort((a, b) => b.occurrences - a.occurrences).slice(0, 6);
+
+// AFTER — use tagName (not errorTag) as canonical label; deduplicate by label
+const patternItems = insights.patterns.map(p => ({
+  label: p.tagName ?? p.errorTag,   // prefer tagName (taxonomy v1 field)
+  occurrences: p.occurrences,
+  severity: p.severityLabel ?? p.severity,
+}));
+const trapItems = insights.trapTags.map(t => ({
+  label: t.tagName,
+  occurrences: t.occurrences,
+  severity: t.severityLabel ?? t.severity,
+}));
+
+// Merge, deduplicate by label (sum occurrences for exact-label dupes), sort, cap at 6
+const mergeMap = new Map<string, typeof patternItems[0]>();
+for (const item of [...patternItems, ...trapItems]) {
+  const existing = mergeMap.get(item.label);
+  if (existing) {
+    existing.occurrences += item.occurrences;
+    // Keep the higher severity
+    if (item.severity === 'high') existing.severity = 'high';
+    else if (item.severity === 'medium' && existing.severity !== 'high') existing.severity = 'medium';
+  } else {
+    mergeMap.set(item.label, { ...item });
+  }
+}
+const combinedInsights = Array.from(mergeMap.values())
+  .sort((a, b) => b.occurrences - a.occurrences)
+  .slice(0, 6);
+Replace the inline <div key={...}> card with <PatternCard key={item.label} item={item} />.
+In InsightsPage.tsx — patterns are already rendered from groupedPatterns which comes from patterns.filter(p => p.occurrences > 0) using p.errorTag as key. After Fix 3, errorTag and tagName are the same value (both go through getDisplayName), so deduplication by coreTagId in the groupedPatterns computation ensures uniqueness:
+typescript// In InsightsPage groupedPatterns useMemo:
+// Deduplicate by coreTagId before display:
+const seen = new Set<string>();
+const groupedPatterns = patterns.filter(p => {
+  const key = p.coreTagId || p.errorTag;
+  if (seen.has(key)) return false;
+  seen.add(key);
+  return p.occurrences > 0;
+});

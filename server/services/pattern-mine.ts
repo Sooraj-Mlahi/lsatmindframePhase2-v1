@@ -40,14 +40,26 @@ export async function generatePatternReport(batchId: string): Promise<PatternRep
         .sort((a, b) => b.count - a.count)
         .slice(0, 5);
 
-    const insights = sortedTags.map(t => `You struggled with ${t.tagId} in ${t.count} questions.`);
+    const computeSev = (n: number): 'stabilizing' | 'medium' | 'high' =>
+        n >= 4 ? 'high' : n >= 2 ? 'medium' : 'stabilizing';
 
     await prisma.batch.update({
         where: { id: batchId },
         data: {
             reiScore,
             patternReportOutput: { topTags: sortedTags },
-            insightCardsOutput: insights,
+            insightCardsOutput: {
+                patterns: sortedTags.map(t => ({
+                    coreTagId:       t.tagId,
+                    tagName:         getDisplayName(t.tagId),
+                    severityLabel:   computeSev(t.count),
+                    count:           t.count,
+                    occurrences:     t.count,
+                    taxonomyVersion: '1.0',
+                    policyVersion:   '1.0',
+                })),
+                trapTags: [],
+            },
             insightsGenerated: true,
         }
     });
@@ -73,7 +85,7 @@ export async function generateAndCacheInsights(userId: string, batchId: string):
     // Distributed concurrency lock: atomically claim isMining=true only if not already mining.
     // This prevents over-firing when multiple requests hit this function simultaneously.
     const claimed = await prisma.batch.updateMany({
-        where: { id: batchId, isMining: false, insightsGenerated: false },
+        where: { id: batchId, status: 'CLOSED', isMining: false, insightsGenerated: false },
         data: { isMining: true },
     });
     if (claimed.count === 0) {
@@ -180,22 +192,17 @@ export async function generateAndCacheInsights(userId: string, batchId: string):
     }
 
     const patterns = Array.from(patternMap.values()).map((p) => ({
-        // Legacy UI fields (kept for backward compat)
-        errorTag: getDisplayName(p.tag),
-        occurrences: p.count,
-        severity: computeSeverityLabel(p.count),
-        // Taxonomy v1 aligned fields
-        coreTagId: p.tag,
-        tagName: getDisplayName(p.tag),
-        severityLabel: computeSeverityLabel(p.count),
-        count: p.count,
+        coreTagId:       p.tag,
+        tagName:         getDisplayName(p.tag),
+        severityLabel:   computeSeverityLabel(p.count),
+        count:           p.count,
+        occurrences:     p.count,
         sectionType,
         taxonomyVersion: '1.0',
-        policyVersion: '1.0',
-        // Common fields
-        questionTypes: Array.from(p.questionTypes),
-        avgConfidence: p.count > 0 ? Math.round(p.totalConfidence / p.count) : 0,
-        totalAttempts: p.count,
+        policyVersion:   '1.0',
+        questionTypes:   Array.from(p.questionTypes),
+        avgConfidence:   p.count > 0 ? Math.round(p.totalConfidence / p.count) : 0,
+        totalAttempts:   p.count,
         nonDefaultConfidenceCount: p.nonDefaultConfidenceCount,
         source: p.source,
     })).sort((a, b) => b.occurrences - a.occurrences);
@@ -228,10 +235,10 @@ export async function generateAndCacheInsights(userId: string, batchId: string):
             if (sampleReflections.length > 0) {
                 try {
                     const insightData = await generatePatternInsight({
-                        patternName: p.errorTag,
+                        patternName: p.tagName,
                         occurrences: p.occurrences,
                         sampleReflections,
-                        severityHint: p.severity,
+                        severityHint: p.severityLabel,
                     } as any);
                     aiInsight = insightData.description;
                     explanation = insightData.explanation;
@@ -239,7 +246,7 @@ export async function generateAndCacheInsights(userId: string, batchId: string):
                     lsatExploitation = insightData.lsatExploitation;
                     prescription = insightData.prescription;
                 } catch (error) {
-                    console.error(`Failed to generate insight for ${p.errorTag}:`, error);
+                    console.error(`Failed to generate insight for ${p.tagName}:`, error);
                 }
             }
 

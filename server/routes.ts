@@ -2,7 +2,7 @@ import type { Express, Request, Response, NextFunction } from "express";
 import { createServer, type Server } from "http";
 import { prisma } from "./db";
 import { z } from "zod";
-import { extractTrapTags, extractTrapTagsForChoice, getDisplayName, type ChoiceExplanations, type TrapTagResult } from './trap-tag-service';
+import { extractTrapTags, extractTrapTagsForChoice, getDisplayName, LEGACY_TO_CORE24, type ChoiceExplanations, type TrapTagResult } from './trap-tag-service';
 import { generateInlineInsight, generateErrorTag, generatePatternInsight, setAiLogContext, clearAiLogContext } from './ai-service';
 import { calculateREI, selectAcceptedTags, getREISettingsSnapshot } from './services/rei-engine';
 import { checkBatchEligibility, updateBatchEligibility, getEligibilityStatus } from './services/batch-eligibility';
@@ -193,7 +193,7 @@ function computeReflection2Target(
     return correctAnswer;
   }
   if (bestTrapAnswers && bestTrapAnswers.length > 0) {
-    const trap = bestTrapAnswers.find(t => t !== selectedAnswer);
+    const trap = bestTrapAnswers.find(t => t !== correctAnswer && t !== selectedAnswer);
     if (trap) return trap;
   }
   return ALL_CHOICES.find(c => c !== correctAnswer && c !== selectedAnswer) || 'B';
@@ -900,6 +900,24 @@ export async function registerRoutes(
           : 'none';
       }
 
+      // Fallback: if an incorrect attempt still has no wrongChoiceTags (no explanation text
+      // matched any Core-24 signal), derive a synthetic tag from the AI-assigned errorTag so
+      // pattern-mine always has something to aggregate.
+      if (wrongChoiceTags.length === 0 && sessionQuestion.isCorrect === false) {
+        const aiDerivedTagId = sessionQuestion.errorTag
+          ? (LEGACY_TO_CORE24[sessionQuestion.errorTag] || sessionQuestion.errorTag)
+          : 'LR_CORE_SCOPE_OUT_OF_SCOPE';
+        wrongChoiceTags = [{
+          tagId:          aiDerivedTagId,
+          coreTagId:      aiDerivedTagId,
+          subTagId:       undefined,
+          tagName:        getDisplayName(aiDerivedTagId),
+          severity:       3,
+          confidence:     0.35,
+          matchedSignals: ['fallback'],
+        }];
+      }
+
       // Persist reflection data, deterministic tags, and REI tag weights
       const updated = await prisma.sessionQuestion.update({
         where: { id: data.sessionQuestionId },
@@ -1048,6 +1066,7 @@ export async function registerRoutes(
                   batch_number: batchNumber,
                   section_type: batchRec?.sectionType || session.sessionType,
                   reiScore,
+                  rei_value: reiScore,
                   taxonomyVersion: '1.0',
                   policyVersion: '1.0',
                   timestamp: new Date().toISOString(),
@@ -1713,7 +1732,7 @@ export async function registerRoutes(
       // Atomic lock: only one caller ever proceeds; all others get count=0 and return early.
       // WHERE isMining=false AND insightsGenerated=false ensures we never double-fire the AI.
       const claimed = await prisma.batch.updateMany({
-        where: { id: batchId, isMining: false, insightsGenerated: false },
+        where: { id: batchId, status: 'CLOSED', isMining: false, insightsGenerated: false },
         data:  { isMining: true },
       });
 
@@ -1917,21 +1936,22 @@ export async function registerRoutes(
       if (!type) return res.status(400).json({ error: 'type required' });
 
       const ep = endpoint || '/pattern-mine';
+      const { batch_number: bn, section_type: st } = req.body || {};
       switch (type) {
         case 'ai_request_succeeded':
-          captureEvent('ai_request_succeeded', userId, { endpoint: ep, model: 'test-model', latencyMs: 12, schema_valid: true, retry_count: 0, timestamp: new Date().toISOString() });
+          captureEvent('ai_request_succeeded', userId, { user_id: userId, endpoint: ep, model: 'test-model', latencyMs: 12, schema_valid: true, retry_count: 0, batch_number: bn ?? null, section_type: st ?? null, timestamp: new Date().toISOString() });
           break;
         case 'ai_request_failed':
-          captureEvent('ai_request_failed', userId, { endpoint: ep, model: 'test-model', error: 'simulated-failure', latencyMs: 42, schema_valid: false, retry_count: 0 });
+          captureEvent('ai_request_failed', userId, { user_id: userId, endpoint: ep, model: 'test-model', error: 'simulated-failure', latencyMs: 42, schema_valid: false, retry_count: 0, batch_number: bn ?? null, section_type: st ?? null });
           break;
         case 'ai_schema_invalid':
-          captureEvent('ai_schema_invalid', userId, { endpoint: ep, model: 'test-model', raw_output_preview: 'BROKEN_JSON', timestamp: new Date().toISOString() });
+          captureEvent('ai_schema_invalid', userId, { user_id: userId, endpoint: ep, model: 'test-model', raw_output_preview: 'BROKEN_JSON', batch_number: bn ?? null, section_type: st ?? null, timestamp: new Date().toISOString() });
           break;
         case 'ai_retry':
-          captureEvent('ai_retry', userId, { endpoint: ep, attempt: 1, reason: 'simulated' });
+          captureEvent('ai_retry', userId, { user_id: userId, endpoint: ep, attempt: 1, reason: 'simulated', batch_number: bn ?? null, section_type: st ?? null });
           break;
         case 'ai_fallback_used':
-          captureEvent('ai_fallback_used', userId, { endpoint: ep, fallback_to_model: 'fallback-model', reason: 'simulated' });
+          captureEvent('ai_fallback_used', userId, { user_id: userId, endpoint: ep, fallback_to_model: 'fallback-model', reason: 'simulated', batch_number: bn ?? null, section_type: st ?? null });
           break;
         default:
           return res.status(400).json({ error: 'unknown type' });
@@ -2009,7 +2029,7 @@ export async function registerRoutes(
       const latestClosedBatch = await prisma.batch.findFirst({
         where: { userId, status: 'CLOSED' },
         orderBy: { closedAt: 'desc' },
-        select: { id: true, insightCardsOutput: true, insightsGenerated: true, batchNumber: true, sectionType: true },
+        select: { id: true, insightCardsOutput: true, insightsGenerated: true, batchNumber: true, sectionType: true, reiScore: true },
       });
 
       const [totalBatchQuestions, errorCount] = latestClosedBatch
@@ -2030,24 +2050,6 @@ export async function registerRoutes(
       if (latestClosedBatch?.insightsGenerated && latestClosedBatch.insightCardsOutput &&
           typeof latestClosedBatch.insightCardsOutput === 'object' &&
           'patterns' in (latestClosedBatch.insightCardsOutput as any)) {
-        try {
-          const closedBatch1 = await prisma.batch.findFirst({ where: { userId, batchNumber: 1 } });
-          if (closedBatch1) {
-            const userRecord = await prisma.user.findUnique({ where: { id: userId }, select: { firstBatchInsightsViewed: true } });
-            if (userRecord && !userRecord.firstBatchInsightsViewed) {
-              await prisma.user.update({ where: { id: userId }, data: { firstBatchInsightsViewed: true } });
-              const cached = latestClosedBatch.insightCardsOutput as any;
-              captureEvent('first_batch_insights_viewed', userId, {
-                batch_number: 1,
-                pattern_count: cached.patterns?.length || 0,
-                trap_tag_count: cached.trapTags?.length || 0,
-                timestamp: new Date().toISOString(),
-              });
-            }
-          }
-        } catch (err) {
-          console.warn('First-batch insights check failed:', err);
-        }
         const cachedPayload = latestClosedBatch.insightCardsOutput as any;
         // Apply display-name mapping to cached patterns so LR_CORE_* IDs never surface to the UI
         if (Array.isArray(cachedPayload.patterns)) {
@@ -2065,6 +2067,9 @@ export async function registerRoutes(
           batchId: batchContext?.batchId || undefined,
           batch_number: batchContext?.batch_number || undefined,
           section_type: batchContext?.section_type || undefined,
+          taxonomyVersion: '1.0',
+          policyVersion:   '1.0',
+          rei_value: latestClosedBatch?.reiScore ?? null,
           app_version: getAppVersion(),
           source: 'cached',
           timestamp: new Date().toISOString(),
@@ -2273,28 +2278,6 @@ export async function registerRoutes(
         matchedSignals: t.matchedSignals.slice(0, 5),
       })).sort((a, b) => b.occurrences - a.occurrences);
 
-      // DEV: Emit server-side first_batch_insights_viewed once per user when they view Insights after batch 1
-      // Persist the "first viewed" flag on the User so the event survives restarts.
-      try {
-        const closedBatch1 = await prisma.batch.findFirst({ where: { userId, batchNumber: 1 } });
-        if (closedBatch1) {
-          const userRecord = await prisma.user.findUnique({ where: { id: userId }, select: { firstBatchInsightsViewed: true } });
-          if (userRecord && !userRecord.firstBatchInsightsViewed) {
-            // Set the durable flag before emitting telemetry to avoid races
-            await prisma.user.update({ where: { id: userId }, data: { firstBatchInsightsViewed: true } });
-            captureEvent('first_batch_insights_viewed', userId, {
-              batch_number: 1,
-              pattern_count: patterns.length,
-              trap_tag_count: trapTags.length,
-              timestamp: new Date().toISOString(),
-            });
-          }
-        }
-      } catch (err) {
-        // ignore - purely telemetry
-        console.warn('First-batch insights check failed:', err);
-      }
-
       const finalPatterns = (typeof _patternsWithInsights !== 'undefined') ? _patternsWithInsights : patterns;
       const responsePayload = { patterns: finalPatterns, trapTags, batchContext };
 
@@ -2316,6 +2299,9 @@ export async function registerRoutes(
         batchId: batchContext?.batchId || undefined,
         batch_number: batchContext?.batch_number || undefined,
         section_type: batchContext?.section_type || undefined,
+        taxonomyVersion: '1.0',
+        policyVersion:   '1.0',
+        rei_value: latestClosedBatch?.reiScore ?? null,
         app_version: getAppVersion(),
         source: 'live',
         timestamp: new Date().toISOString(),
@@ -2502,13 +2488,14 @@ export async function registerRoutes(
         return res.status(400).json({ error: "userId is required" });
       }
 
-      // Issue 10: Exclude ghost sessions (started but 0 questions answered) so they
-      // don't dilute Global Accuracy, LR Accuracy, or RC Accuracy.
-      const allSessions = await prisma.session.findMany({
+      // Issue 6 fix: restrict accuracy calculations to completed sessions only so
+      // abandoned sessions with partial answers don't dilute the denominator.
+      // isManualEntry rows are always included regardless of status.
+      const completedSessions = await prisma.session.findMany({
         where: {
           userId,
           OR: [
-            { totalQuestions: { gt: 0 } },
+            { status: 'completed', totalQuestions: { gt: 0 } },
             { isManualEntry: true },
           ],
         },
@@ -2516,19 +2503,15 @@ export async function registerRoutes(
         take: 50,
       });
 
-      // Get recent completed sessions for display
-      const recentSessions = allSessions
-        .filter(s => s.status === "completed")
-        .slice(0, 5);
+      // Most-recent 5 completed sessions for the display list
+      const recentSessions = completedSessions.slice(0, 5);
 
-      // Calculate metrics from ALL sessions (including in-progress)
-      const totalQuestions = allSessions.reduce((sum, s) => sum + s.totalQuestions, 0);
-      const totalCorrect = allSessions.reduce((sum, s) => sum + s.correctAnswers, 0);
+      const totalQuestions = completedSessions.reduce((sum, s) => sum + s.totalQuestions, 0);
+      const totalCorrect = completedSessions.reduce((sum, s) => sum + s.correctAnswers, 0);
       const globalAccuracy = totalQuestions > 0 ? Math.round((totalCorrect / totalQuestions) * 100) : 0;
 
-      // LR and RC specific accuracy
-      const lrSessions = allSessions.filter((s) => s.sessionType === "LR");
-      const rcSessions = allSessions.filter((s) => s.sessionType === "RC");
+      const lrSessions = completedSessions.filter((s) => s.sessionType === "LR");
+      const rcSessions = completedSessions.filter((s) => s.sessionType === "RC");
 
       const lrQuestions = lrSessions.reduce((sum, s) => sum + s.totalQuestions, 0);
       const lrCorrect = lrSessions.reduce((sum, s) => sum + s.correctAnswers, 0);
@@ -2559,9 +2542,10 @@ export async function registerRoutes(
 
       // Show "pending" ONLY if:
       // 1. We have never calculated a score (rei === null), OR
-      // 2. The current batch is eligible to submit but hasn't been scored yet
-      // This ensures we show existing scores even if a new batch has started
-      const reiPending = (rei === null) || (currentBatch?.eligibleToSubmit === true && currentBatch?.reiScore === null);
+      // 2. The current batch is full and awaiting scoring (preSubmitGateActive)
+      // eligibleToSubmit=true means "gate is active: batch is full but REI not yet written"
+      const preSubmitGateActive = currentBatch?.eligibleToSubmit === true && currentBatch?.reiScore === null;
+      const reiPending = (rei === null) || preSubmitGateActive;
       const sectionType = currentBatch?.sectionType || null;
 
       // Get recent review items for dashboard (limited to 4 for compact view)

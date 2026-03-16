@@ -30,7 +30,9 @@ interface TaxonomyData {
 }
 
 export interface TrapTagResult {
-  tagId: string;
+  tagId: string;        // backward compat — equals coreTagId
+  coreTagId: string;    // approved taxonomy primary key
+  subTagId?: string;    // approved taxonomy sub-key (undefined until sub-taxonomy exists)
   tagName: string;
   severity: number;
   confidence: number;
@@ -535,9 +537,11 @@ function scanCore24Signals(normalizedText: string, questionType?: string): TrapT
     if (usedFamilies.has(c.familyId) && selected.length >= 2) continue;
 
     selected.push({
-      tagId: c.tagId,
-      tagName: c.tagName,
-      severity: c.severity,
+      tagId:     c.tagId,
+      coreTagId: c.tagId,
+      subTagId:  undefined,
+      tagName:   c.tagName,
+      severity:  c.severity,
       confidence: c.confidence,
       matchedSignals: c.matchedSignals,
     });
@@ -630,9 +634,11 @@ export function extractTrapTags(
     }
     
     selected.push({
-      tagId: candidate.tagId,
-      tagName: candidate.tagName,
-      severity: candidate.severity,
+      tagId:     candidate.tagId,
+      coreTagId: candidate.tagId,
+      subTagId:  undefined,
+      tagName:   candidate.tagName,
+      severity:  candidate.severity,
       confidence: candidate.confidence,
       matchedSignals: candidate.matchedSignals,
     });
