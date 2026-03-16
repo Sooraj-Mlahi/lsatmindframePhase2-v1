@@ -16,7 +16,7 @@ export async function generatePatternReport(batchId: string): Promise<PatternRep
         where: { id: batchId },
         include: {
             attempts: {
-                where: { isCorrect: false },
+                where: { isCorrect: false, session: { status: 'completed' } },
             }
         }
     });
@@ -109,10 +109,12 @@ export async function generateAndCacheInsights(userId: string, batchId: string):
     });
     const sectionType = batchMeta?.sectionType ?? null;
 
+    // Only aggregate attempts from COMPLETED sessions to exclude abandoned/sub-threshold work.
     const incorrectQuestions = await prisma.sessionQuestion.findMany({
         where: {
             batchId,
             isCorrect: false,
+            session: { status: 'completed' },
         },
         orderBy: { id: 'desc' },
     });

@@ -324,32 +324,21 @@ export default function DashboardPage() {
                   </div>
                 </div>
               ) : (() => {
-                // Build items from patterns (prefer tagName as canonical label) and trapTags.
-                // Deduplicate by label: if the same human-readable name appears in both maps,
-                // sum the occurrences and keep the highest severity.
-                const patternItems: PatternCardItem[] = insights.patterns.map(p => ({
-                  label:      (p as any).tagName ?? p.errorTag,
-                  occurrences: p.occurrences,
-                  severity:   (p as any).severityLabel ?? p.severity,
-                }));
-                const trapItems: PatternCardItem[] = insights.trapTags.map(t => ({
-                  label:      t.tagName,
-                  occurrences: t.occurrences,
-                  severity:   (t as any).severityLabel ?? t.severity,
-                }));
-
-                const mergeMap = new Map<string, PatternCardItem>();
-                for (const item of [...patternItems, ...trapItems]) {
-                  const existing = mergeMap.get(item.label);
-                  if (existing) {
-                    existing.occurrences += item.occurrences;
-                    if (item.severity === 'high') existing.severity = 'high';
-                    else if (item.severity === 'medium' && existing.severity !== 'high') existing.severity = 'medium';
-                  } else {
-                    mergeMap.set(item.label, { ...item });
-                  }
-                }
-                const combinedInsights = Array.from(mergeMap.values())
+                // Use the `patterns` array only — same source as InsightsPage — so both pages
+                // always reflect the same underlying data.  Deduplicate by tagName in case
+                // the same Core-24 ID was surfaced under different display-name aliases.
+                const seenLabels = new Set<string>();
+                const combinedInsights: PatternCardItem[] = insights.patterns
+                  .map(p => ({
+                    label:       (p as any).tagName ?? p.errorTag,
+                    occurrences: p.occurrences,
+                    severity:    (p as any).severityLabel ?? p.severity,
+                  }))
+                  .filter(item => {
+                    if (seenLabels.has(item.label)) return false;
+                    seenLabels.add(item.label);
+                    return item.occurrences > 0;
+                  })
                   .sort((a, b) => b.occurrences - a.occurrences)
                   .slice(0, 6);
 

@@ -1,0 +1,51 @@
+Demo Feedback Review 12
+1. Reflection 2 target-selection still needs audit, especially for RC
+Issue: There is grave concern that the answer choice surfaced for Reflection 2 does not always follow the intended rule especially for RC. The required logic is:
+if the answer is correct, surface the best trap answer
+if the answer is incorrect, surface the correct answer
+LR appears improved, but RC still needs explicit verification, and LR should also be re-audited to ensure the rule is fully consistent across both sections.
+Expected behavior: Reflection 2 targeting should follow the same deterministic rule reliably across both LR and RC.
+Suggested fix: Fix the Reflection 2 target-selection and persistence for both RC and run a targeted audit of LR. Verify, for sampled correct and incorrect attempts, that the surfaced target follows the intended rule and is stored consistently in the backend.
+
+2./pattern-mine is still over-firing per submitted batch
+Issue: Supabase shows 6 /pattern-mine calls for the same submitted batch (4dd0e265-2221-43cc-906b-ef232687be53) within about 1.3 seconds. This remains a clear idempotency failure even though the batch ultimately persisted insights successfully.
+Expected behavior: Exactly 1 /pattern-mine execution per submitted batch unless there is an explicit regenerate action.
+Suggested fix: Add true idempotency at the batch-close job level using a lock, status gate, unique constraint, or atomic transition. If mining has already started or completed for that batch, additional runs must be blocked.
+
+3. Insight schema is still only partially migrated to the approved taxonomy structure
+Issue: The persisted insight output has improved, but it still mixes old and new schema shapes. In patterns, fields like tagName, severityLabel, count, sectionType, taxonomyVersion and policyVersion now exist, but coreTagId is still missing. Legacy fields such as errorTag and severity are still present. trapTags have a different structure and do include coreTagId, which makes the overall schema inconsistent.
+Expected behavior: Stored insights should use one stable, taxonomy-aligned schema across all pattern outputs, with approved fields only.
+Suggested fix: Fully migrate insight storage to the approved schema. Each stored pattern should include stable taxonomy identifiers, use one consistent field set across patterns and trapTags, and remove legacy or intermediate fields that are no longer part of the approved contract.
+
+4. wrongChoiceTags are still not stored in the approved taxonomy format
+Issue: Attempt-level tagging has improved meaningfully, but wrongChoiceTags still use tagId instead of the approved coreTagId plus subTagId structure. One incorrect attempt was also still missing wrongChoiceTags.
+Expected behavior: All incorrect attempts should receive deterministic wrong-choice tags, and those tags should be stored using the approved taxonomy structure.
+Suggested fix: Update wrong-choice tag persistence so each incorrect attempt stores the approved taxonomy identifiers, including coreTagId and subTagId, and repair the remaining missing-tag case so coverage is complete.
+
+5. eligibleToSubmit = false on a successfully submitted CLOSED batch still needs clarification or correction
+Issue: The submitted batch is CLOSED, has REI, and has insights persisted, but eligibleToSubmit remains false. This may be a harmless pre-submit gate flag, but in its current state it reads like a contradictory final-state value.
+Expected behavior: Final-state fields should remain semantically clear after submission.
+Suggested fix: Either rename this field to reflect that it is only a pre-submit gate, or update the final-state logic so post-submit values cannot look contradictory on a successfully closed batch.
+
+6. Abandoned or sub-threshold attempts still create metric integrity risk
+Issue: Supabase confirms that partial attempts from abandoned or sub-threshold sessions are being saved and linked into open batches in a way that can structurally affect aggregates. This creates a risk that dashboard or batch-level accuracy metrics can be skewed by incomplete work.
+Expected behavior: The rule for how abandoned or sub-threshold attempts affect aggregates must be explicit, consistent and aligned with the product behavior.
+Suggested fix: Partial attempts should only count toward accuracy but no other aggregate metrics. 
+7. Analytics payload completeness is still only partial
+Issue: PostHog instrumentation has improved, but payload completeness is still inconsistent. taxonomyVersion and policyVersion are present on lifecycle events like batch_started, batch_completed and insights_generated, but are still missing from insights_viewed and AI request events. rei_value appears on insights_generated, but not on batch_completed or insights_viewed. AI request events still lack business-context fields like batch_number, section_type and user_id.
+Expected behavior: Analytics should be rich enough to support debugging, auditing and reliable product analysis across the full lifecycle.
+Suggested fix: Expand event payloads so relevant events include consistent lifecycle, taxonomy and batch context fields where appropriate, especially for insights_viewed and AI telemetry.
+
+8. Unexpected legacy analytics event still exists
+Issue: PostHog still emits an unexpected first_batch_insights_viewed event alongside the standard insights-view flow. Its payload is less complete and it is not part of the standard expected event set.
+Expected behavior: Insights-view analytics should use one clear and documented event strategy.
+Suggested fix: Retire the legacy event if it is no longer needed.
+9. Analyzing/Loading page count wording is stale or misleading
+Issue: The analyzing/loading page after a batch is submitted wording is stale or potentially misleading. The dashboard shows language such as “PATTERNS FROM 8 ERRORS IN 20 QUESTIONS,” and this appears not to update cleanly after additional sessions.
+Expected behavior: The analyzing/loading page count wording should be current, accurate and clearly tied to the actual data being shown.
+Suggested fix: Audit the dashboard count source and refresh logic so the wording always reflects the current data context. The count refers only to the submitted batch, the wording should say that clearly as pointed out to you.
+10. Dashboard Deep Insights does not appear fully aligned with the Insights page
+Issue: The Insights page itself looks clean, but the Dashboard Deep Insights section does not appear fully aligned with it. For example, the dashboard shows “Out of Scope” twice and includes “180 / Reversal,” which does not appear on the Insights page output in the same way.
+Expected behavior: The dashboard and the Insights page should reflect the same underlying pattern logic and present a consistent user-facing picture.
+Suggested fix: Audit the source and rendering logic for Dashboard Deep Insights so it aligns with the same persisted pattern output and presentation rules used by the Insights page.
+

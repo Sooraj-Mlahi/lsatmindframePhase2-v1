@@ -2077,10 +2077,11 @@ export async function registerRoutes(
         return res.json({ ...cachedPayload, batchContext });
       }
 
-      // Get incorrect questions with error tags or trap tags
+      // Get incorrect questions with error tags or trap tags.
+      // Only count completed sessions so abandoned/sub-threshold attempts don't skew aggregates.
       const incorrectQuestions = await prisma.sessionQuestion.findMany({
         where: {
-          session: { userId },
+          session: { userId, status: 'completed' },
           isCorrect: false,
         },
         orderBy: {
@@ -2201,7 +2202,7 @@ export async function registerRoutes(
           // Get sample reflections for this pattern
           const sampleQuestions = await prisma.sessionQuestion.findMany({
             where: {
-              session: { userId },
+              session: { userId, status: 'completed' },
               isCorrect: false,
               errorTag: p.coreTagId,
             },
